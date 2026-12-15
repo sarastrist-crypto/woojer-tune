@@ -7,24 +7,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Woojer Tune">
-<meta name="theme-color" content="#0c0b0a">
+<meta name="theme-color" content="#0a0814">
 <title>Woojer Tune</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <style>
   :root {
-    --bg: #0c0b0a;
-    --surface: #161412;
-    --surface-2: #1e1b18;
-    --hair: rgba(255,240,225,.08);
-    --text: #f6f1ea;
-    --muted: rgba(246,241,234,.55);
-    --faint: rgba(246,241,234,.3);
-    --ember: #ff6a3d;
-    --ember-deep: #c2401a;
-    --ember-glow: rgba(255,106,61,.35);
-    --ok: #7ed6a5;
+    --bg: #0a0814;
+    --surface: #14112a;
+    --surface-2: #1d1938;
+    --hair: rgba(200,190,255,.10);
+    --text: #f4f2ff;
+    --muted: rgba(244,242,255,.58);
+    --faint: rgba(244,242,255,.32);
+    --c1: #ff2e93;   /* changes with the active vibe */
+    --c2: #8b5cf6;
+    --ok: #4ade80;
     --r: 22px;
     --ease: cubic-bezier(.2,.8,.2,1);
   }
@@ -32,124 +31,134 @@
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
-  body { min-height: 100vh;
-    background: radial-gradient(120% 60% at 50% -10%, #2a1610 0%, var(--bg) 60%) fixed; }
-  .app { max-width: 480px; margin: 0 auto;
+  body { min-height: 100vh; position: relative; overflow-x: hidden; }
+  /* Soft colour wash at the top that follows the active vibe */
+  .wash { position: fixed; inset: -20% -20% auto; height: 70vh; pointer-events: none; z-index: 0; opacity: .55;
+    background: radial-gradient(50% 60% at 25% 30%, color-mix(in srgb, var(--c1) 45%, transparent), transparent 70%),
+                radial-gradient(50% 60% at 80% 20%, color-mix(in srgb, var(--c2) 45%, transparent), transparent 70%);
+    filter: blur(30px); transition: background 1s var(--ease); }
+  .app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto;
     padding: max(14px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom)); }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   .hidden { display: none !important; }
+  .grad-text { background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
   /* ---------- Top bar ---------- */
   .top { display: flex; align-items: center; justify-content: space-between; height: 44px; }
-  .brand { font-weight: 700; letter-spacing: -.01em; font-size: 17px; }
-  .brand span { color: var(--muted); font-weight: 500; }
+  .brand { font-weight: 800; letter-spacing: -.02em; font-size: 18px; }
   .pill { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
-    border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid var(--hair);
-    font-size: 13px; color: var(--muted); transition: all .3s var(--ease); }
+    border-radius: 99px; background: rgba(255,255,255,.06); border: 1px solid var(--hair);
+    font-size: 13px; color: var(--muted); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
   .pill.on { color: var(--text); }
   .pill.on .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
-  .pill.busy .dot { background: var(--ember); animation: blink 1s infinite; }
+  .pill.busy .dot { background: var(--c1); animation: blink 1s infinite; }
   .batt { display: inline-flex; align-items: center; gap: 4px; }
   .batt svg { width: 20px; height: 10px; }
   @keyframes blink { 50% { opacity: .3; } }
 
-  /* ---------- Hero ---------- */
-  .hero { position: relative; display: grid; place-items: center; height: 340px; margin: 6px 0 2px; }
-  .orb { position: absolute; width: 260px; height: 260px; display: grid; place-items: center;
-    --amp: .6; --speed: 1.6s; --glow: .5; }
-  .ring { position: absolute; inset: 0; border-radius: 50%;
-    border: 1.5px solid rgba(255,106,61,calc(.12 + var(--glow) * .25));
-    animation: breathe var(--speed) var(--ease) infinite; }
-  .ring:nth-child(2) { inset: 26px; animation-delay: calc(var(--speed) * -.25); }
-  .ring:nth-child(3) { inset: 52px; animation-delay: calc(var(--speed) * -.5); }
-  .core { position: absolute; inset: 82px; border-radius: 50%;
-    background: radial-gradient(circle at 38% 32%, #ffb08f 0%, var(--ember) 38%, var(--ember-deep) 100%);
-    box-shadow: 0 0 calc(40px + var(--glow) * 60px) var(--ember-glow), inset 0 -10px 30px rgba(0,0,0,.25);
-    animation: thump var(--speed) var(--ease) infinite; transition: box-shadow .4s var(--ease); }
-  @keyframes breathe {
-    0%, 100% { transform: scale(1); opacity: .9; }
-    50% { transform: scale(calc(1 + var(--amp) * .09)); opacity: .35; }
-  }
-  @keyframes thump {
-    0%, 100% { transform: scale(1); }
-    12% { transform: scale(calc(1 + var(--amp) * .08)); }
-    30% { transform: scale(1); }
-  }
-  .orb.off .ring { border-color: rgba(255,255,255,.07); animation-play-state: paused; }
-  .orb.off .core { background: radial-gradient(circle at 38% 32%, #3a3430, #201c19); box-shadow: none; animation: none; }
-  .hero-text { position: relative; text-align: center; pointer-events: none; }
-  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); }
-  .now { font-size: 34px; font-weight: 750; letter-spacing: -.03em; line-height: 1.1; margin-top: 4px;
-    text-shadow: 0 2px 20px rgba(0,0,0,.35); transition: opacity .25s var(--ease), transform .25s var(--ease); }
+  /* ---------- Stage (animated visualizer) ---------- */
+  .stage { position: relative; height: 340px; margin: 4px -20px 0; }
+  #viz { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage-text { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center;
+    pointer-events: none; transition: top .5s var(--ease), transform .5s var(--ease); }
+  .stage.top-text .stage-text { top: 26px; transform: none; }
+  .eyebrow { font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.78); }
+  .now { font-size: 36px; font-weight: 800; letter-spacing: -.035em; line-height: 1.05; margin-top: 4px;
+    text-shadow: 0 2px 24px rgba(0,0,0,.5); transition: opacity .25s var(--ease), transform .25s var(--ease); }
   .now.swap { opacity: 0; transform: translateY(6px); }
+  .bpm-tag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,.7);
+    font-variant-numeric: tabular-nums; }
   .hero-btn { position: absolute; inset: 0; margin: auto; width: 260px; height: 260px; border-radius: 50%; }
-  /* Feel pad: drag across the orb. Left/right = bass, up/down = intensity. */
+  /* Feel pad: drag across the stage. Left/right = bass, up/down = intensity. */
   .pad { position: absolute; inset: 0; margin: auto; width: 300px; height: 300px; border-radius: 50%; touch-action: none; }
   .puck { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
-    background: #fff; box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 24px rgba(255,180,150,.8);
+    background: #fff; box-shadow: 0 0 0 6px rgba(255,255,255,.14), 0 0 26px var(--c1);
     opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
   .pad.dragging .puck, .pad.show .puck { opacity: 1; }
-  .axis { position: absolute; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint);
+  .axis { position: absolute; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55);
     opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
   .pad.dragging .axis { opacity: 1; }
   .axis.l { left: -14px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
   .axis.r { right: -14px; top: 50%; transform: translateY(-50%) rotate(90deg); }
   .axis.t { top: -4px; left: 50%; transform: translate(-50%, -100%); }
   .axis.b { bottom: -4px; left: 50%; transform: translate(-50%, 100%); }
-  .burst { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 2px solid var(--ember);
-    pointer-events: none; animation: burst .8s var(--ease) forwards; }
-  @keyframes burst { from { transform: scale(.8); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
-  .hero-hint { text-align: center; color: var(--muted); font-size: 14px; min-height: 20px; margin-bottom: 18px; }
+
+  /* ---------- Scene + rhythm controls ---------- */
+  .scenes { display: flex; gap: 6px; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.05);
+    border: 1px solid var(--hair); margin: 6px 0 10px; }
+  .scenes button { flex: 1; height: 36px; border-radius: 99px; font-size: 13.5px; font-weight: 650; color: var(--muted);
+    transition: color .2s, background .3s; }
+  .scenes button.on { color: #fff; background: linear-gradient(120deg, var(--c1), var(--c2)); box-shadow: 0 4px 18px -6px var(--c1); }
+  .rhythm { display: flex; gap: 8px; }
+  .rhythm button { flex: 1; height: 44px; border-radius: 14px; background: var(--surface); border: 1px solid var(--hair);
+    font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .12s var(--ease), border-color .3s; }
+  .rhythm button:active { transform: scale(.97); }
+  .rhythm button.on { border-color: var(--c1); box-shadow: inset 0 0 0 1px var(--c1); }
+  .rhythm .led { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .rhythm button.on .led { background: var(--c1); box-shadow: 0 0 10px var(--c1); }
+  .hero-hint { text-align: center; color: var(--muted); font-size: 13.5px; min-height: 20px; margin: 10px 0 4px; }
 
   /* ---------- Sections ---------- */
   .label { display: flex; justify-content: space-between; align-items: baseline;
-    font-size: 13px; color: var(--muted); margin: 26px 2px 12px; }
-  .label b { color: var(--text); font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
-  .label button { color: var(--ember); font-weight: 600; font-size: 14px; }
+    font-size: 13px; color: var(--muted); margin: 24px 2px 12px; }
+  .label b { color: var(--text); font-size: 18px; font-weight: 750; letter-spacing: -.02em; }
+  .label button { font-weight: 650; font-size: 14px; }
 
-  /* ---------- Profile cards ---------- */
+  /* ---------- Vibe cards (each has its own colours) ---------- */
   .cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
-    margin: 0 -20px; padding: 4px 20px 10px; scroll-padding: 0 20px; scrollbar-width: none; }
+    margin: 0 -20px; padding: 4px 20px 12px; scroll-padding: 0 20px; scrollbar-width: none; }
   .cards::-webkit-scrollbar { display: none; }
-  .card { flex: 0 0 138px; scroll-snap-align: start; text-align: left; padding: 16px 14px 14px;
-    border-radius: var(--r); background: var(--surface); border: 1px solid var(--hair);
-    transition: transform .2s var(--ease), border-color .3s, background .3s; position: relative; user-select: none; -webkit-user-select: none; }
+  .card { --k1: #8b5cf6; --k2: #22d3ee; flex: 0 0 140px; scroll-snap-align: start; text-align: left; padding: 16px 14px 14px;
+    border-radius: var(--r); position: relative; user-select: none; -webkit-user-select: none; overflow: hidden;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--k1) 22%, var(--surface)), var(--surface) 75%);
+    border: 1px solid var(--hair); transition: transform .2s var(--ease), box-shadow .3s; }
   .card:active { transform: scale(.96); }
-  .card.on { background: linear-gradient(160deg, #2a1a12, var(--surface) 70%); border-color: rgba(255,106,61,.55);
-    box-shadow: 0 8px 30px -12px var(--ember-glow); }
-  .card .name { font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+  .card.on { border-color: transparent; box-shadow: 0 10px 34px -12px var(--k1);
+    background: linear-gradient(var(--surface), var(--surface)) padding-box,
+                linear-gradient(135deg, var(--k1), var(--k2)) border-box; border: 1.5px solid transparent; }
+  .card .name { font-weight: 750; font-size: 16.5px; letter-spacing: -.015em; }
   .card .feel { font-size: 12.5px; color: var(--muted); margin-top: 2px; min-height: 18px; }
+  .card .tempo { position: absolute; top: 14px; right: 12px; font-size: 10.5px; font-weight: 700; color: var(--faint);
+    font-variant-numeric: tabular-nums; }
   .bars { display: flex; gap: 4px; align-items: flex-end; height: 34px; margin-top: 16px; }
-  .bars i { flex: 1; border-radius: 3px; background: rgba(255,255,255,.12); transition: height .4s var(--ease); }
-  .card.on .bars i { background: var(--ember); }
-  .card .mine { position: absolute; top: 12px; right: 12px; font-size: 10px; letter-spacing: .1em;
+  .bars i { flex: 1; border-radius: 4px; background: linear-gradient(180deg, var(--k1), var(--k2)); opacity: .55; transition: height .4s var(--ease); }
+  .card.on .bars i { opacity: 1; animation: hop .5s var(--ease) infinite alternate; }
+  .card.on .bars i:nth-child(2) { animation-delay: .12s; } .card.on .bars i:nth-child(3) { animation-delay: .24s; }
+  @keyframes hop { to { transform: scaleY(.75); } }
+  .bars i { transform-origin: bottom; }
+  .card .mine { position: absolute; top: 14px; right: 12px; font-size: 10px; letter-spacing: .1em;
     text-transform: uppercase; color: var(--faint); }
   .card.add { display: grid; place-items: center; text-align: center; color: var(--muted);
-    border-style: dashed; background: transparent; }
-  .card.add .plus { font-size: 28px; font-weight: 300; line-height: 1; color: var(--text); }
+    border: 1.5px dashed var(--hair); background: transparent; }
+  .card.add .plus { font-size: 30px; font-weight: 300; line-height: 1; }
 
   /* ---------- Sliders ---------- */
   .panel { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 6px 18px; }
   .ctl { padding: 16px 0 14px; }
   .ctl + .ctl { border-top: 1px solid var(--hair); }
   .ctl-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
-  .ctl-name { font-weight: 600; }
+  .ctl-name { font-weight: 650; }
   .ctl-sub { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
-  .ctl-val { font-size: 26px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .ctl-val { font-size: 26px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .ctl-val small { font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 1px; }
   input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0;
     background: transparent; --p: 50%; --from: 0%; touch-action: pan-y; }
   input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 8px;
-    background: linear-gradient(to right, rgba(255,255,255,.08) var(--from), var(--ember) var(--from), var(--ember) var(--p), rgba(255,255,255,.08) var(--p)); }
+    background:
+      linear-gradient(90deg, var(--c1), var(--c2)) var(--from) 0 / calc(var(--p) - var(--from)) 100% no-repeat,
+      rgba(255,255,255,.09); }
   input[type=range].center::-webkit-slider-runnable-track {
-    background: linear-gradient(to right, rgba(255,255,255,.08) min(var(--from), var(--p)), var(--ember) min(var(--from), var(--p)), var(--ember) max(var(--from), var(--p)), rgba(255,255,255,.08) max(var(--from), var(--p))); }
-  input[type=range]::-moz-range-track { height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); }
-  input[type=range]::-moz-range-progress { height: 8px; border-radius: 8px; background: var(--ember); }
+    background:
+      linear-gradient(90deg, var(--c1), var(--c2)) min(var(--from), var(--p)) 0 / max(calc(var(--p) - var(--from)), calc(var(--from) - var(--p))) 100% no-repeat,
+      rgba(255,255,255,.09); }
+  input[type=range]::-moz-range-track { height: 8px; border-radius: 8px; background: rgba(255,255,255,.09); }
+  input[type=range]::-moz-range-progress { height: 8px; border-radius: 8px; background: linear-gradient(90deg, var(--c1), var(--c2)); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%;
-    background: #fff; margin-top: -11px; box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 0 6px rgba(255,106,61,.0);
+    background: #fff; margin-top: -11px; box-shadow: 0 2px 10px rgba(0,0,0,.45);
     transition: box-shadow .2s var(--ease), transform .15s var(--ease); }
-  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 0 8px rgba(255,106,61,.18); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 0 8px color-mix(in srgb, var(--c1) 25%, transparent); }
   input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 0; }
   input[type=range]:disabled { opacity: .35; }
   .ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--faint); margin-top: 2px; }
@@ -157,69 +166,58 @@
   /* ---------- Lab + footer ---------- */
   details.lab { margin-top: 14px; }
   details.lab summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-    padding: 16px 18px; border-radius: var(--r); background: transparent; border: 1px solid var(--hair); color: var(--muted); }
+    padding: 16px 18px; border-radius: var(--r); border: 1px solid var(--hair); color: var(--muted); }
   details.lab summary::-webkit-details-marker { display: none; }
   details.lab summary .chev { transition: transform .25s var(--ease); }
   details.lab[open] summary .chev { transform: rotate(90deg); }
   details.lab .panel { margin-top: 10px; }
   .lab-note { font-size: 13px; color: var(--muted); padding: 14px 0 4px; }
-  .quiet { display: block; width: 100%; text-align: center; color: var(--muted); font-size: 14px;
-    padding: 18px 0 6px; }
+  .quiet { display: block; width: 100%; text-align: center; color: var(--muted); font-size: 14px; padding: 18px 0 6px; }
   .quiet:active { color: var(--text); }
 
-  /* ---------- Connect / unsupported ---------- */
-  .cta { display: block; width: 100%; height: 58px; border-radius: 18px; font-size: 17px; font-weight: 650;
-    background: var(--text); color: #120f0d; transition: transform .15s var(--ease), opacity .2s; }
-  .cta:active { transform: scale(.98); }
-  .cta:disabled { opacity: .5; }
+  /* ---------- Unsupported browser ---------- */
   .help { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 20px; }
   .help h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.02em; }
   .help p { color: var(--muted); margin: 0 0 16px; }
   .step { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--hair); }
-  .step .n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2);
-    display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--ember); }
-  .step a { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--ember);
-    text-underline-offset: 3px; }
+  .step .n { flex: none; width: 26px; height: 26px; border-radius: 50%; color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .step a { color: var(--text); font-weight: 650; text-decoration: underline; text-decoration-color: var(--c1); text-underline-offset: 3px; }
   .url { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2);
     font: 13px ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
 
   /* ---------- Sheet + toast ---------- */
-  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none;
+  .scrim { position: fixed; inset: 0; background: rgba(5,3,15,.6); opacity: 0; pointer-events: none;
     transition: opacity .25s var(--ease); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 10; }
   .scrim.show { opacity: 1; pointer-events: auto; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; max-width: 480px; margin: 0 auto;
     background: var(--surface); border-radius: 26px 26px 0 0; border: 1px solid var(--hair); border-bottom: 0;
-    padding: 10px 20px max(20px, env(safe-area-inset-bottom)); transform: translateY(105%);
-    transition: transform .35s var(--ease); }
+    padding: 10px 20px max(20px, env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .35s var(--ease); }
   .sheet.show { transform: none; }
   .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); margin: 0 auto 16px; }
   .sheet h3 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.02em; }
   .sheet p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
   .sheet input { width: 100%; height: 52px; border-radius: 14px; border: 1px solid var(--hair); background: var(--bg);
     color: var(--text); font: inherit; font-size: 17px; padding: 0 16px; outline: none; margin-bottom: 12px; }
-  .sheet input:focus { border-color: rgba(255,106,61,.6); }
+  .sheet input:focus { border-color: var(--c1); }
   .sheet .row { display: flex; gap: 10px; }
   .sheet .row button { flex: 1; height: 52px; border-radius: 14px; font-weight: 650; }
   .btn-soft { background: var(--surface-2); }
-  .btn-main { background: var(--text); color: #120f0d; }
-  .btn-danger { background: #3a1a14; color: #ffb4a0; }
+  .btn-main { background: linear-gradient(120deg, var(--c1), var(--c2)); color: #fff; }
+  .btn-danger { background: #3a1424; color: #ffb4cf; }
   .toast { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); z-index: 20;
     transform: translate(-50%, -140%); transition: transform .35s var(--ease);
-    background: rgba(30,27,24,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    background: rgba(29,25,56,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--hair); padding: 10px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ring, .core { animation: none !important; }
-    * { transition-duration: .01s !important; }
-  }
 </style>
 </head>
 <body>
+<div class="wash"></div>
 <div class="app">
 
   <div class="top">
-    <div class="brand">Woojer <span>Tune</span></div>
+    <div class="brand"><span class="grad-text">Woojer</span> Tune</div>
     <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span><span class="batt hidden" id="batt"></span></div>
   </div>
 
@@ -235,11 +233,12 @@
   </section>
 
   <main id="main">
-    <div class="hero">
-      <div class="orb off" id="orb"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="core"></div></div>
-      <div class="hero-text">
+    <div class="stage" id="stage">
+      <canvas id="viz"></canvas>
+      <div class="stage-text">
         <div class="eyebrow" id="eyebrow">Woojer Strap</div>
         <div class="now" id="now">Tap to connect</div>
+        <div class="bpm-tag hidden" id="bpmTag"></div>
       </div>
       <button class="hero-btn" id="heroBtn" aria-label="Connect to Woojer"></button>
       <div class="pad hidden" id="pad" aria-label="Feel pad: drag sideways for bass, up and down for intensity">
@@ -248,13 +247,22 @@
         <div class="puck" id="puck"></div>
       </div>
     </div>
+
+    <div class="scenes" id="scenes">
+      <button data-s="aura">Aura</button><button data-s="voice">Voice</button>
+      <button data-s="dance">Dancers</button><button data-s="bars">Bars</button>
+    </div>
+    <div class="rhythm">
+      <button id="tapBtn"><span class="led" id="tapLed"></span><span id="tapText">Tap the beat</span></button>
+      <button id="micBtn"><span class="led"></span><span id="micText">Listen</span></button>
+    </div>
     <div class="hero-hint" id="hint">Turn your strap on and keep it close.</div>
 
     <div id="controls" class="hidden">
       <div class="label"><b>Your vibe</b><span id="swipeHint">swipe for more</span></div>
       <div class="cards" id="cards"></div>
 
-      <div class="label"><b>Shape it</b><button id="saveBtn">Save as profile</button></div>
+      <div class="label"><b>Shape it</b><button id="saveBtn" class="grad-text">Save as vibe</button></div>
       <div class="panel" id="mainCtl"></div>
 
       <details class="lab">
@@ -300,25 +308,29 @@ const MAIN = ['strength', 'level', 'boost'];
 const LAB = ['expA', 'mode', 'expB'];
 const DEFAULTS = { strength: 100, level: 100, boost: 0, expA: 0, mode: 1, expB: 140 };
 
+// Each vibe: feel, tempo for the animation, and its own colour pair.
 const BUILT_IN = [
-  { name: 'Hip-hop',   feel: 'Heavy 808s',     v: { strength: 100, level: 100, boost: 6 } },
-  { name: 'R&B',       feel: 'Warm and deep',  v: { strength: 90,  level: 95,  boost: 4 } },
-  { name: 'EDM',       feel: 'Big drops',      v: { strength: 100, level: 100, boost: 4 } },
-  { name: 'Pop',       feel: 'Balanced',       v: { strength: 80,  level: 90,  boost: 2 } },
-  { name: 'Gospel',    feel: 'Full and warm',  v: { strength: 80,  level: 90,  boost: 2 } },
-  { name: 'Rock',      feel: 'Light bass',     v: { strength: 60,  level: 75,  boost: 0 } },
-  { name: 'Jazz & Soul', feel: 'Gentle',       v: { strength: 50,  level: 65,  boost: 0 } },
-  { name: 'Movies',    feel: 'Rumble',         v: { strength: 90,  level: 100, boost: 3 } },
-  { name: 'Default',   feel: 'As shipped',     v: { strength: 100, level: 100, boost: 0 } },
+  { name: 'Hip-hop',     feel: 'Heavy 808s',    bpm: 90,  c: ['#ff2e93', '#8b5cf6'], v: { strength: 100, level: 100, boost: 6 } },
+  { name: 'R&B',         feel: 'Warm and deep', bpm: 75,  c: ['#fb7185', '#c026d3'], v: { strength: 90,  level: 95,  boost: 4 } },
+  { name: 'EDM',         feel: 'Big drops',     bpm: 128, c: ['#22d3ee', '#a3e635'], v: { strength: 100, level: 100, boost: 4 } },
+  { name: 'Pop',         feel: 'Balanced',      bpm: 112, c: ['#f472b6', '#facc15'], v: { strength: 80,  level: 90,  boost: 2 } },
+  { name: 'Gospel',      feel: 'Full and warm', bpm: 100, c: ['#fbbf24', '#f97316'], v: { strength: 80,  level: 90,  boost: 2 } },
+  { name: 'Rock',        feel: 'Light bass',    bpm: 120, c: ['#ef4444', '#f59e0b'], v: { strength: 60,  level: 75,  boost: 0 } },
+  { name: 'Jazz & Soul', feel: 'Gentle',        bpm: 92,  c: ['#2dd4bf', '#6366f1'], v: { strength: 50,  level: 65,  boost: 0 } },
+  { name: 'Movies',      feel: 'Rumble',        bpm: 70,  c: ['#6366f1', '#22d3ee'], v: { strength: 90,  level: 100, boost: 3 } },
+  { name: 'Default',     feel: 'As shipped',    bpm: 100, c: ['#8b5cf6', '#22d3ee'], v: { strength: 100, level: 100, boost: 0 } },
 ];
+const CUSTOM_COLORS = [['#a78bfa', '#f472b6'], ['#34d399', '#3b82f6'], ['#f97316', '#ec4899'], ['#38bdf8', '#818cf8']];
 
 // ---------- State ----------
 let device = null, chars = {}, values = {}, active = localStorage.getItem('woojerActive');
+let scene = localStorage.getItem('woojerScene') || 'aura';
 const $ = id => document.getElementById(id);
 const mine = () => JSON.parse(localStorage.getItem('woojerProfiles') || '[]');
 const saveMine = l => localStorage.setItem('woojerProfiles', JSON.stringify(l));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tick = (ms = 8) => navigator.vibrate && navigator.vibrate(ms);
+const connected = () => !!device?.gatt.connected;
 
 function toast(msg, ms = 1800) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -329,8 +341,22 @@ function setBattery(pct) {
   const el = $('batt');
   if (pct == null) { el.classList.add('hidden'); return; }
   const w = Math.max(2, Math.round(14 * pct / 100));
-  el.innerHTML = `<svg viewBox="0 0 20 10"><rect x=".5" y=".5" width="17" height="9" rx="2.5" fill="none" stroke="currentColor" opacity=".6"/><rect x="18.5" y="3" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".6"/><rect x="2" y="2" width="${w}" height="6" rx="1.5" fill="${pct <= 20 ? '#ff6a3d' : 'currentColor'}"/></svg>${pct}%`;
+  el.innerHTML = `<svg viewBox="0 0 20 10"><rect x=".5" y=".5" width="17" height="9" rx="2.5" fill="none" stroke="currentColor" opacity=".6"/><rect x="18.5" y="3" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".6"/><rect x="2" y="2" width="${w}" height="6" rx="1.5" fill="${pct <= 20 ? '#ff2e93' : 'currentColor'}"/></svg>${pct}%`;
   el.classList.remove('hidden');
+}
+
+// ---------- Colours ----------
+let colA = '#ff2e93', colB = '#8b5cf6';
+function setColors(c) {
+  [colA, colB] = c;
+  document.documentElement.style.setProperty('--c1', colA);
+  document.documentElement.style.setProperty('--c2', colB);
+  document.querySelector('meta[name=theme-color]').content = '#0a0814';
+}
+function profileColors(p) {
+  if (p?.c) return p.c;
+  const i = Math.abs([...(p?.name || 'x')].reduce((a, ch) => a + ch.charCodeAt(0), 0)) % CUSTOM_COLORS.length;
+  return CUSTOM_COLORS[i];
 }
 
 // ---------- Encoding ----------
@@ -355,7 +381,7 @@ function writeSetting(key, v) {
   clearTimeout(timers[key]);
   timers[key] = setTimeout(() => enqueue(async () => {
     const c = chars[key];
-    if (!c || !device?.gatt.connected) return;
+    if (!c || !connected()) return;
     try {
       const data = encode(S[key].fmt, values[key]);
       await (c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data));
@@ -365,7 +391,8 @@ function writeSetting(key, v) {
 
 // ---------- Bluetooth ----------
 async function connect() {
-  if (device?.gatt.connected) return;
+  if (connected()) return;
+  if (!navigator.bluetooth) { $('unsupported').classList.remove('hidden'); return; }
   try {
     if (!device) {
       device = await navigator.bluetooth.requestDevice({
@@ -407,16 +434,211 @@ function onConnected() {
   $('heroBtn').classList.add('hidden');
   $('pad').classList.remove('hidden');
   $('controls').classList.remove('hidden');
-  $('hint').textContent = 'Pick a vibe, or drag the orb to shape it.';
+  $('bpmTag').classList.remove('hidden');
+  $('hint').textContent = 'Pick a vibe, or drag across the animation to shape it.';
   tick(20);
+  const p = profiles().find(x => x.name === active);
+  if (p) { setColors(profileColors(p)); setBpm(p.bpm || bpm, false); }
   render(); renderCards();
 }
 function idle(text = 'Tap to connect', hint = 'Turn your strap on and keep it close.') {
   setPill('Not connected'); setBattery(null);
-  $('orb').classList.add('off'); $('eyebrow').textContent = 'Woojer Strap';
+  $('eyebrow').textContent = 'Woojer Strap';
   $('now').textContent = text; $('hint').textContent = hint;
   $('heroBtn').classList.remove('hidden'); $('controls').classList.add('hidden'); $('pad').classList.add('hidden');
+  $('bpmTag').classList.add('hidden');
 }
+function onDisconnected() { idle('Tap to reconnect', 'The strap disconnected. Make sure it’s on.'); }
+
+// ---------- Rhythm: genre tempo, tap tempo, or the microphone ----------
+let bpm = 90, beatT0 = performance.now() / 1000, lastBeat = -10, listening = false, analyser = null, freq = null, micStream = null;
+let bassAvg = 0, beatTimes = [];
+function setBpm(v, resetPhase = true) {
+  bpm = Math.max(50, Math.min(180, Math.round(v)));
+  if (resetPhase) beatT0 = performance.now() / 1000;
+  $('bpmTag').textContent = (listening ? 'Listening · ' : '') + bpm + ' BPM';
+}
+let taps = [];
+$('tapBtn').onclick = () => {
+  const now = performance.now() / 1000;
+  taps = taps.filter(t => now - t < 3); taps.push(now);
+  $('tapLed').style.background = colA; setTimeout(() => $('tapLed').style.background = '', 120);
+  tick(6);
+  if (taps.length >= 3) {
+    const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+    setBpm(60 / (gaps.reduce((a, b) => a + b) / gaps.length));
+    beatT0 = now;
+    $('tapText').textContent = bpm + ' BPM · tap again';
+  } else $('tapText').textContent = 'Keep tapping…';
+  clearTimeout($('tapBtn').t); $('tapBtn').t = setTimeout(() => $('tapText').textContent = 'Tap the beat', 2500);
+};
+$('micBtn').onclick = async () => {
+  if (listening) { stopMic(); return; }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(micStream);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .5;
+    src.connect(analyser); freq = new Uint8Array(analyser.frequencyBinCount);
+    listening = true; $('micBtn').classList.add('on'); $('micText').textContent = 'Listening';
+    setBpm(bpm, false); toast('Listening for the beat');
+  } catch { toast('Microphone not available here', 2600); }
+};
+function stopMic() {
+  listening = false; micStream?.getTracks().forEach(t => t.stop()); analyser = null;
+  $('micBtn').classList.remove('on'); $('micText').textContent = 'Listen'; setBpm(bpm, false);
+}
+
+// Returns 0..1 "kick" envelope plus a softer off-beat, and fills a spectrum.
+const spec = new Float32Array(32);
+function rhythm(t) {
+  let kick, hat;
+  if (listening && analyser) {
+    analyser.getByteFrequencyData(freq);
+    let bass = 0; for (let i = 1; i < 6; i++) bass += freq[i]; bass /= 5 * 255;
+    bassAvg = bassAvg * .95 + bass * .05;
+    if (bass > bassAvg * 1.3 && bass > .25 && t - lastBeat > .28) {
+      if (t - lastBeat < 1.5) { beatTimes.push(t - lastBeat); beatTimes = beatTimes.slice(-8); }
+      lastBeat = t;
+      if (beatTimes.length >= 4) { const s = [...beatTimes].sort(); setBpm(60 / s[s.length >> 1], false); }
+    }
+    kick = Math.exp(-(t - lastBeat) * 6);
+    hat = 0;
+    for (let i = 0; i < 32; i++) spec[i] = freq[Math.floor(1 + i * i * .45)] / 255;
+  } else {
+    const period = 60 / bpm, ph = ((t - beatT0) / period) % 1;
+    kick = Math.exp(-ph * 6);
+    hat = Math.exp(-((ph + .5) % 1) * 12) * .35;
+    for (let i = 0; i < 32; i++) {
+      const low = Math.max(0, 1 - i / 12);
+      spec[i] = Math.min(1, low * kick * .9 + (.15 + .25 * Math.sin(t * 3 + i * 1.7) ** 2) * (1 - low * .5) + hat * (i > 18 ? .8 : .1));
+    }
+  }
+  return { kick, hat };
+}
+
+// ---------- Visualizer ----------
+const cv = $('viz'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener('resize', resize);
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, k) => { const A = hex(a), B = hex(b); return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * k)).join(',')})`; };
+const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
+const sparks = Array.from({ length: 36 }, (_, i) => ({ a: i / 36 * Math.PI * 2, r: 90 + Math.random() * 60, s: .2 + Math.random() * .5, z: Math.random() }));
+
+function frame(ms) {
+  const t = ms / 1000;
+  const { kick, hat } = rhythm(t);
+  const on = connected();
+  const st = (values.strength ?? 100) / 100, lv = ((values.level ?? 100) - 50) / 50, bo = ((values.boost ?? 0) + 10) / 20;
+  const power = on ? Math.max(.15, st * (.55 + .45 * lv)) : .45;
+  const E = (.2 + .8 * kick) * power * (.7 + .6 * bo);
+  g.clearRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  ({ aura, voice, dance, bars })[scene](t, E, kick, hat, power, bo);
+  g.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(frame);
+}
+
+function aura(t, E, kick, hat, power) {
+  const cx = W / 2, cy = H / 2;
+  for (let i = 4; i >= 0; i--) {
+    const r = 62 + i * 24 + E * (34 - i * 4) + Math.sin(t * 1.3 + i) * 3;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.strokeStyle = rgba(i % 2 ? colB : colA, .55 - i * .09); g.lineWidth = 2 + (4 - i) * .6; g.stroke();
+  }
+  const core = 58 + E * 20;
+  const grd = g.createRadialGradient(cx - core * .3, cy - core * .35, 4, cx, cy, core * 1.6);
+  grd.addColorStop(0, '#ffffff'); grd.addColorStop(.25, colA); grd.addColorStop(.75, colB); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.beginPath(); g.arc(cx, cy, core * 1.6, 0, Math.PI * 2); g.fill();
+  for (const p of sparks) {
+    p.a += p.s * .01 * (1 + E * 3);
+    const r = p.r + E * 40 * p.z;
+    g.fillStyle = rgba(p.z > .5 ? colA : colB, .35 + .6 * E * p.z);
+    g.beginPath(); g.arc(cx + Math.cos(p.a) * r, cy + Math.sin(p.a) * r * .92, 1.5 + p.z * 2 + hat * 2, 0, Math.PI * 2); g.fill();
+  }
+}
+
+function voice(t, E, kick, hat) {
+  const cy = H / 2;
+  const lines = [[colA, 1, 0], [colB, .8, 1.7], [mix(colA, colB, .5), .6, 3.1], ['#ffffff', .35, 4.4]];
+  for (const [col, amp, off] of lines) {
+    g.beginPath();
+    for (let x = 0; x <= W; x += 3) {
+      const u = x / W, env = Math.sin(Math.PI * u) ** 2;
+      const y = cy + env * (14 + E * 90) * amp * Math.sin(u * (8 + off) + t * (2.2 + off * .4) + off)
+                    * (.75 + .25 * Math.sin(u * 23 + t * 5 + off));
+      x ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.strokeStyle = col.startsWith('rgb') ? col.replace('rgb', 'rgba').replace(')', ',.7)') : rgba(col, .85 * amp);
+    g.lineWidth = 2.5 + amp * 2; g.shadowColor = colA; g.shadowBlur = 12 + E * 20; g.stroke();
+  }
+  g.shadowBlur = 0;
+}
+
+function dance(t, E, kick, hat) {
+  const n = 5, base = H - 34, gap = W / (n + 1);
+  // floor glow
+  const fl = g.createRadialGradient(W / 2, base + 14, 10, W / 2, base + 14, W * .6);
+  fl.addColorStop(0, rgba(colA, .25 + E * .3)); fl.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = fl; g.fillRect(0, base - 40, W, 80);
+  const period = 60 / bpm, beatNo = Math.floor((t - beatT0) / period);
+  for (let i = 0; i < n; i++) {
+    const x = gap * (i + 1), col = mix(colA, colB, i / (n - 1));
+    const side = ((beatNo + i) % 2 ? 1 : -1);
+    const bounce = kick * 16 * (.6 + E);
+    const hipY = base - 52 + bounce * .6, shY = hipY - 40 + bounce * .2, headY = shY - 18;
+    const sway = side * 6 * kick + Math.sin(t * 2 + i) * 3;
+    const arm = (Math.sin(t * 4 + i * 1.3) * .6 + side * .9 * kick) ;
+    g.strokeStyle = col; g.fillStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.lineWidth = 7; g.shadowColor = col; g.shadowBlur = 14 + E * 16;
+    // legs
+    const knee = 10 + kick * 8;
+    g.beginPath(); g.moveTo(x + sway, hipY); g.lineTo(x - 10 + sway * .5, hipY + 24 - knee * .3); g.lineTo(x - 13, base); g.stroke();
+    g.beginPath(); g.moveTo(x + sway, hipY); g.lineTo(x + 10 + sway * .5, hipY + 24 - knee * .3); g.lineTo(x + 13, base); g.stroke();
+    // body
+    g.beginPath(); g.moveTo(x + sway, hipY); g.lineTo(x + sway * 1.4, shY); g.stroke();
+    // arms (up on the beat)
+    const sx = x + sway * 1.4;
+    for (const d of [-1, 1]) {
+      const ex = sx + d * 14, ey = shY + 12 - kick * 18 + d * arm * 6;
+      const hx = ex + d * (6 + kick * 10), hy = ey - 14 - kick * 16 - d * arm * 8;
+      g.beginPath(); g.moveTo(sx, shY + 4); g.lineTo(ex, ey); g.lineTo(hx, hy); g.stroke();
+    }
+    // head
+    g.beginPath(); g.arc(sx + sway * .2, headY - kick * 2, 10, 0, Math.PI * 2); g.fill();
+  }
+  g.shadowBlur = 0;
+}
+
+function bars(t, E) {
+  const n = 32, cy = H * .78, bw = W / n;
+  for (let i = 0; i < n; i++) {
+    const k = i < n / 2 ? n / 2 - 1 - i : i - n / 2;   // mirrored from the centre
+    const v = spec[Math.min(31, k * 2)] * (.6 + E);
+    const h = 10 + v * 150;
+    const col = mix(colA, colB, k / (n / 2));
+    const grd = g.createLinearGradient(0, cy - h, 0, cy + h * .4);
+    grd.addColorStop(0, col); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    const x = i * bw + bw * .18, w = bw * .64, r = Math.min(w / 2, 6);
+    g.beginPath(); g.roundRect ? g.roundRect(x, cy - h, w, h + h * .4, r) : g.rect(x, cy - h, w, h + h * .4); g.fill();
+    g.fillStyle = '#fff'; g.globalAlpha = .7; g.fillRect(x, cy - h - 6, w, 2.5); g.globalAlpha = 1;
+  }
+}
+
+function setScene(s, quiet) {
+  scene = s; localStorage.setItem('woojerScene', s);
+  for (const b of $('scenes').children) b.classList.toggle('on', b.dataset.s === s);
+  $('stage').classList.toggle('top-text', s === 'dance' || s === 'bars');
+  if (!quiet) tick(6);
+}
+for (const b of $('scenes').children) b.onclick = () => setScene(b.dataset.s);
 
 // ---------- Feel pad ----------
 function placePuck() {
@@ -424,10 +646,6 @@ function placePuck() {
   const x = ((values.boost ?? 0) / 10) * r;
   const y = -(((values.level ?? 100) - 75) / 25) * r;
   $('puck').style.transform = `translate(${x}px, ${y}px)`;
-}
-function burst() {
-  const b = document.createElement('div'); b.className = 'burst';
-  $('orb').parentNode.appendChild(b); setTimeout(() => b.remove(), 900);
 }
 (function setupPad() {
   const pad = $('pad'); let down = false, lastB, lastL;
@@ -445,12 +663,11 @@ function burst() {
   };
   pad.addEventListener('pointerdown', e => { down = true; pad.setPointerCapture(e.pointerId); pad.classList.add('dragging'); move(e); });
   pad.addEventListener('pointermove', e => { if (down) move(e); });
-  const up = () => { if (!down) return; down = false; pad.classList.remove('dragging'); placePuck.skip = false; burst(); };
+  const up = () => { if (!down) return; down = false; pad.classList.remove('dragging'); placePuck.skip = false; };
   pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
 })();
-function onDisconnected() { idle('Tap to reconnect', 'The strap disconnected. Make sure it’s on.'); }
 
-// ---------- Rendering ----------
+// ---------- Sliders ----------
 function ctlHTML(k) {
   const s = S[k];
   return `<div class="ctl">
@@ -494,22 +711,12 @@ function render() {
     paintRange(r, k, +r.value);
     $('v_' + k).innerHTML = fmtVal(k, values[k]);
   }
-  updateOrb();
-}
-function updateOrb() {
-  const orb = $('orb');
-  const connected = device?.gatt.connected;
-  orb.classList.toggle('off', !connected);
-  if (!connected) return;
-  const st = (values.strength ?? 100) / 100, lv = ((values.level ?? 100) - 50) / 50, bo = ((values.boost ?? 0) + 10) / 20;
-  const amp = Math.max(.08, st * (.55 + .45 * lv));
-  orb.style.setProperty('--amp', amp.toFixed(2));
-  orb.style.setProperty('--glow', (amp * .6 + bo * .4).toFixed(2));
-  orb.style.setProperty('--speed', (1.9 - bo * .9).toFixed(2) + 's');
-  $('eyebrow').textContent = 'Now feeling';
-  setNow(active || 'Custom');
-  $('pad').classList.toggle('show', !active);
-  if (!placePuck.skip) placePuck();
+  if (connected()) {
+    $('eyebrow').textContent = 'Now feeling';
+    setNow(active || 'Custom');
+    $('pad').classList.toggle('show', !active);
+    if (!placePuck.skip) placePuck();
+  }
 }
 function setNow(text) {
   const el = $('now');
@@ -518,8 +725,9 @@ function setNow(text) {
   setTimeout(() => { el.textContent = text; el.classList.remove('swap'); }, 160);
 }
 
+// ---------- Vibes ----------
 function profiles() { return [...BUILT_IN, ...mine().map(p => ({ ...p, custom: true }))]; }
-function bars(v) {
+function barsHTML(v) {
   const h = [v.strength / 100, (v.level - 50) / 50, (v.boost + 10) / 20];
   return h.map(x => `<i style="height:${Math.round(18 + Math.max(0, Math.min(1, x)) * 82)}%"></i>`).join('');
 }
@@ -527,9 +735,11 @@ function renderCards() {
   const box = $('cards'); box.innerHTML = '';
   for (const p of profiles()) {
     const b = document.createElement('button');
+    const [k1, k2] = profileColors(p);
     b.className = 'card' + (active === p.name ? ' on' : '');
-    b.innerHTML = `${p.custom ? '<span class="mine">Mine</span>' : ''}<div class="name">${esc(p.name)}</div>
-      <div class="feel">${esc(p.feel || 'Your mix')}</div><div class="bars">${bars(p.v)}</div>`;
+    b.style.setProperty('--k1', k1); b.style.setProperty('--k2', k2);
+    b.innerHTML = `${p.custom ? '<span class="mine">Mine</span>' : `<span class="tempo">${p.bpm}</span>`}<div class="name">${esc(p.name)}</div>
+      <div class="feel">${esc(p.feel || 'Your mix')}</div><div class="bars">${barsHTML(p.v)}</div>`;
     let press;
     b.addEventListener('pointerdown', () => { if (p.custom) press = setTimeout(() => { press = 'long'; tick(25); askDelete(p.name); }, 550); });
     b.addEventListener('pointerup', () => { if (press === 'long') { press = null; return; } clearTimeout(press); press = null; apply(p); });
@@ -539,7 +749,7 @@ function renderCards() {
   }
   const add = document.createElement('button');
   add.className = 'card add';
-  add.innerHTML = '<div><div class="plus">+</div><div class="feel">Save current</div></div>';
+  add.innerHTML = '<div><div class="plus grad-text">+</div><div class="feel">Save current</div></div>';
   add.onclick = askSave;
   box.appendChild(add);
 }
@@ -550,20 +760,18 @@ function setActive(name) {
 }
 function apply(p) {
   for (const [k, v] of Object.entries(p.v)) if (chars[k]) writeSetting(k, v);
-  setActive(p.name); tick(15); render(); burst();
+  setActive(p.name); setColors(profileColors(p));
+  if (p.bpm && !listening) setBpm(p.bpm);
+  tick(15); render();
   $('hint').textContent = p.feel ? p.name + ' · ' + p.feel.toLowerCase() : p.name;
 }
 
 // ---------- Sheet (save / delete) ----------
-function openSheet(html) {
-  $('sheetBody').innerHTML = html;
-  $('scrim').classList.add('show'); $('sheet').classList.add('show');
-}
+function openSheet(html) { $('sheetBody').innerHTML = html; $('scrim').classList.add('show'); $('sheet').classList.add('show'); }
 function closeSheet() { $('scrim').classList.remove('show'); $('sheet').classList.remove('show'); }
 $('scrim').onclick = closeSheet;
-
 function askSave() {
-  openSheet(`<h3>Save this feel</h3><p>Name it after an artist, a playlist, or a moment.</p>
+  openSheet(`<h3>Save this vibe</h3><p>Name it after an artist, a playlist, or a moment. It keeps the current tempo too.</p>
     <input id="pname" maxlength="18" placeholder="e.g. Late-night Drake" autocomplete="off">
     <div class="row"><button class="btn-soft" id="sCancel">Cancel</button><button class="btn-main" id="sSave">Save</button></div>`);
   setTimeout(() => $('pname').focus(), 300);
@@ -573,7 +781,7 @@ function askSave() {
     if (!name) { $('pname').focus(); return; }
     if (BUILT_IN.some(p => p.name.toLowerCase() === name.toLowerCase())) { toast('That name’s taken'); return; }
     const list = mine().filter(p => p.name !== name);
-    list.push({ name, feel: 'Your mix', v: { strength: values.strength ?? 100, level: values.level ?? 100, boost: values.boost ?? 0 } });
+    list.push({ name, feel: 'Your mix', bpm, c: [colA, colB], v: { strength: values.strength ?? 100, level: values.level ?? 100, boost: values.boost ?? 0 } });
     saveMine(list); closeSheet(); active = name; localStorage.setItem('woojerActive', name);
     renderCards(); render(); toast('Saved “' + name + '”'); tick(20);
     $('cards').scrollTo({ left: $('cards').scrollWidth, behavior: 'smooth' });
@@ -582,7 +790,7 @@ function askSave() {
   $('pname').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 function askDelete(name) {
-  openSheet(`<h3>Delete “${esc(name)}”?</h3><p>This only removes the profile from this phone.</p>
+  openSheet(`<h3>Delete “${esc(name)}”?</h3><p>This only removes the vibe from this phone.</p>
     <div class="row"><button class="btn-soft" id="dCancel">Keep</button><button class="btn-danger" id="dGo">Delete</button></div>`);
   $('dCancel').onclick = closeSheet;
   $('dGo').onclick = () => {
@@ -593,18 +801,24 @@ function askDelete(name) {
 }
 function resetDefaults() {
   for (const [k, v] of Object.entries(DEFAULTS)) if (chars[k]) writeSetting(k, v);
-  setActive('Default'); render(); toast('Back to Woojer defaults');
+  const d = BUILT_IN.find(p => p.name === 'Default');
+  setActive('Default'); setColors(d.c); setBpm(d.bpm); render(); toast('Back to Woojer defaults');
 }
 
 // ---------- Start ----------
 buildControls();
+const startP = profiles().find(x => x.name === active) || BUILT_IN[0];
+setColors(profileColors(startP)); setBpm(startP.bpm || 90);
+setScene(scene, true);
+resize(); requestAnimationFrame(frame);
 $('heroBtn').onclick = connect;
 $('saveBtn').onclick = askSave;
 $('resetBtn').onclick = resetDefaults;
-$('disconnectBtn').onclick = () => device?.gatt.connected && device.gatt.disconnect();
+$('disconnectBtn').onclick = () => connected() && device.gatt.disconnect();
 $('here').textContent = location.href;
 $('cards').addEventListener('scroll', () => { $('swipeHint').style.opacity = 0; }, { once: true });
-if (!navigator.bluetooth) { $('unsupported').classList.remove('hidden'); $('main').classList.add('hidden'); }
+if (!navigator.bluetooth) { $('unsupported').classList.remove('hidden'); $('connectHint')?.remove(); $('heroBtn').onclick = () => $('unsupported').scrollIntoView({ behavior: 'smooth' }); }
+if (!navigator.mediaDevices?.getUserMedia) $('micBtn').classList.add('hidden');
 </script>
 </body>
 </html>
