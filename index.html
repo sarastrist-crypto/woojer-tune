@@ -66,7 +66,7 @@
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%);
             mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%); }
   .stage.crew-on .crew { opacity: 1; }
-  .crew video { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 100%;
+  .crew canvas { width: 100%; height: 100%; display: block; transform-origin: 50% 100%;
     filter: brightness(var(--crewB, 1)) contrast(1.15); }
   .crew::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply;
     background: linear-gradient(100deg, var(--c1), var(--c2)); }
@@ -251,7 +251,7 @@
 
   <main id="main">
     <div class="stage" id="stage">
-      <div class="crew" id="crew"><video id="crewVid" src="crew.mp4" muted loop playsinline preload="none"></video></div>
+      <div class="crew" id="crew"><canvas id="crewCv"></canvas></div>
       <canvas id="viz"></canvas>
       <div class="stage-text">
         <div class="eyebrow" id="eyebrow">Woojer Strap</div>
@@ -741,20 +741,29 @@ function bars(t, E) {
   }
 }
 
-// Crew: real dancers. The loop is 6 beats long (3 big bounces) with a down-hit at 0.85 s.
-// Keep the video playing, and steer its speed so each down-hit lands on beats 1 and 3 of the clock.
-const CREW_LEN = 88 / 24, CREW_BEAT = CREW_LEN / 6, CREW_DOWN = 0.85;
+// Crew: a filmed dancer, stored as one image of frames (no video player, so nothing can stall).
+// Which frame shows is worked out from the beat clock every frame, so the moves land on the beat.
+const CREW = { src: 'dancer.jpg', cols: 0, rows: 0, frames: 0, fps: 0, beats: 0, down: 0 }; // filled by dancer.json
+let crewImg = null;
+function loadCrew() {
+  if (crewImg) return;
+  crewImg = new Image();
+  fetch('dancer.json').then(r => r.json()).then(c => { Object.assign(CREW, c); crewImg.src = CREW.src; });
+}
 function crew(t, E, kick) {
-  const v = $('crewVid');
-  if (v.readyState >= 2 && !v.paused) {
-    const beats = (t - beatT0) / (60 / bpm);
-    const want = (((beats * CREW_BEAT + CREW_DOWN) % CREW_LEN) + CREW_LEN) % CREW_LEN;
-    let diff = want - v.currentTime;
-    if (diff > CREW_LEN / 2) diff -= CREW_LEN; if (diff < -CREW_LEN / 2) diff += CREW_LEN;
-    const base = (bpm / 60) * CREW_BEAT;
-    if (Math.abs(diff) > .35) v.currentTime = want;
-    const rate = Math.max(.4, Math.min(2.5, base * (1 + Math.max(-.3, Math.min(.3, diff * 1.8)))));
-    if (Math.abs(v.playbackRate - rate) > .005) v.playbackRate = rate;
+  const cv = $('crewCv'), v = cv;
+  if (crewImg?.complete && crewImg.naturalWidth && CREW.frames) {
+    const fw = crewImg.naturalWidth / CREW.cols, fh = crewImg.naturalHeight / CREW.rows;
+    const r = Math.min(2, devicePixelRatio || 1), cw = cv.clientWidth, ch = cv.clientHeight;
+    if (cv.width !== Math.round(cw * r)) { cv.width = Math.round(cw * r); cv.height = Math.round(ch * r); }
+    const len = CREW.frames / CREW.fps, beats = (t - beatT0) / (60 / bpm);
+    const ct = (((beats / CREW.beats) * len + CREW.down) % len + len) % len;
+    const f = Math.min(CREW.frames - 1, Math.floor(ct * CREW.fps));
+    const sx = (f % CREW.cols) * fw, sy = Math.floor(f / CREW.cols) * fh;
+    const x = cv.getContext('2d'), scale = Math.min(cv.width / fw, cv.height / fh);
+    const dw = fw * scale, dh = fh * scale;
+    x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
+    x.drawImage(crewImg, sx, sy, fw, fh, (cv.width - dw) / 2, cv.height - dh, dw, dh);
   }
   v.style.transform = `scale(${1 + kick * .035 * (.5 + E)})`;
   $('crew').style.setProperty('--crewB', (.85 + E * .9).toFixed(2));
@@ -775,8 +784,7 @@ function setScene(s, quiet) {
   for (const b of $('scenes').children) b.classList.toggle('on', b.dataset.s === s);
   $('stage').classList.toggle('top-text', s === 'dance' || s === 'bars' || s === 'crew');
   $('stage').classList.toggle('crew-on', s === 'crew');
-  const v = $('crewVid');
-  if (s === 'crew') { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
+  if (s === 'crew') loadCrew();
   if (!quiet) tick(6);
 }
 for (const b of $('scenes').children) b.onclick = () => setScene(b.dataset.s);
