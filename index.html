@@ -369,7 +369,8 @@ async function connect() {
   try {
     if (!device) {
       device = await navigator.bluetooth.requestDevice({
-        filters: [{ namePrefix: 'Woojer' }, { services: [SVC] }],
+        // Strap S3 broadcasts "Woojer Strap S3"; Strap 4 broadcasts "BLE_WJRSTR4".
+        filters: [{ namePrefix: 'Woojer' }, { namePrefix: 'BLE_WJR' }, { namePrefix: 'WJR' }, { services: [SVC] }],
         optionalServices: [SVC, 'battery_service'],
       });
       device.addEventListener('gattserverdisconnected', onDisconnected);
@@ -401,7 +402,8 @@ async function connect() {
 }
 
 function onConnected() {
-  setPill(device.name?.replace('Woojer ', '') || 'Woojer', 'on');
+  const nm = device.name || '';
+  setPill(/WJRSTR4/i.test(nm) ? 'Strap 4' : (nm.replace('Woojer ', '') || 'Woojer'), 'on');
   $('heroBtn').classList.add('hidden');
   $('pad').classList.remove('hidden');
   $('controls').classList.remove('hidden');
