@@ -60,6 +60,16 @@
   /* ---------- Stage (animated visualizer) ---------- */
   .stage { position: relative; height: 340px; margin: 4px -20px 0; }
   #viz { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Crew scene: AI-filmed dancers (white on black), tinted with the vibe colours */
+  .crew { position: absolute; left: 0; right: 0; bottom: 0; height: 270px; opacity: 0; transition: opacity .5s var(--ease);
+    pointer-events: none; overflow: hidden; isolation: isolate;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%);
+            mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%); }
+  .stage.crew-on .crew { opacity: 1; }
+  .crew video { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 100%;
+    filter: brightness(var(--crewB, 1)) contrast(1.15); }
+  .crew::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply;
+    background: linear-gradient(100deg, var(--c1), var(--c2)); }
   .stage-text { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center;
     pointer-events: none; transition: top .5s var(--ease), transform .5s var(--ease); }
   .stage.top-text .stage-text { top: 26px; transform: none; }
@@ -87,7 +97,7 @@
   /* ---------- Scene + rhythm controls ---------- */
   .scenes { display: flex; gap: 6px; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.05);
     border: 1px solid var(--hair); margin: 6px 0 10px; }
-  .scenes button { flex: 1; height: 36px; border-radius: 99px; font-size: 13.5px; font-weight: 650; color: var(--muted);
+  .scenes button { flex: 1; height: 36px; border-radius: 99px; font-size: 13px; font-weight: 650; color: var(--muted);
     transition: color .2s, background .3s; }
   .scenes button.on { color: #fff; background: linear-gradient(120deg, var(--c1), var(--c2)); box-shadow: 0 4px 18px -6px var(--c1); }
   .rhythm { display: flex; gap: 8px; }
@@ -234,6 +244,7 @@
 
   <main id="main">
     <div class="stage" id="stage">
+      <div class="crew" id="crew"><video id="crewVid" src="crew.mp4" muted loop playsinline preload="none"></video></div>
       <canvas id="viz"></canvas>
       <div class="stage-text">
         <div class="eyebrow" id="eyebrow">Woojer Strap</div>
@@ -250,7 +261,7 @@
 
     <div class="scenes" id="scenes">
       <button data-s="aura">Aura</button><button data-s="voice">Voice</button>
-      <button data-s="dance">Dancers</button><button data-s="bars">Bars</button>
+      <button data-s="dance">Dancers</button><button data-s="bars">Bars</button><button data-s="crew">Crew</button>
     </div>
     <div class="rhythm">
       <button id="tapBtn"><span class="led" id="tapLed"></span><span id="tapText">Tap the beat</span></button>
@@ -540,7 +551,7 @@ function frame(ms) {
   const E = (.2 + .8 * kick) * power * (.7 + .6 * bo);
   g.clearRect(0, 0, W, H);
   g.globalCompositeOperation = 'lighter';
-  ({ aura, voice, dance, bars })[scene](t, E, kick, hat, power, bo);
+  ({ aura, voice, dance, bars, crew })[scene](t, E, kick, hat, power, bo);
   g.globalCompositeOperation = 'source-over';
   requestAnimationFrame(frame);
 }
@@ -632,10 +643,33 @@ function bars(t, E) {
   }
 }
 
+// Crew: real dancers. Their clip moves at about CREW_BPM; speed it to match the tempo, and punch it on each kick.
+const CREW_BPM = 100;
+function crew(t, E, kick) {
+  const v = $('crewVid');
+  const rate = Math.max(.5, Math.min(2, bpm / CREW_BPM));
+  if (Math.abs(v.playbackRate - rate) > .01) v.playbackRate = rate;
+  v.style.transform = `scale(${1 + kick * .035 * (.5 + E)})`;
+  $('crew').style.setProperty('--crewB', (.85 + E * .9).toFixed(2));
+  const base = H - 20;
+  const fl = g.createRadialGradient(W / 2, base, 10, W / 2, base, W * .65);
+  fl.addColorStop(0, rgba(colA, .18 + E * .35)); fl.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = fl; g.fillRect(0, base - 90, W, 110);
+  for (const p of sparks) {
+    p.a += p.s * .004 * (1 + E * 2);
+    const x = (Math.cos(p.a) * .5 + .5) * W, y = 40 + ((p.a * 40 + p.z * 200) % 150);
+    g.fillStyle = rgba(p.z > .5 ? colA : colB, .25 + .5 * E * p.z);
+    g.beginPath(); g.arc(x, y, 1 + p.z * 2, 0, Math.PI * 2); g.fill();
+  }
+}
+
 function setScene(s, quiet) {
   scene = s; localStorage.setItem('woojerScene', s);
   for (const b of $('scenes').children) b.classList.toggle('on', b.dataset.s === s);
-  $('stage').classList.toggle('top-text', s === 'dance' || s === 'bars');
+  $('stage').classList.toggle('top-text', s === 'dance' || s === 'bars' || s === 'crew');
+  $('stage').classList.toggle('crew-on', s === 'crew');
+  const v = $('crewVid');
+  if (s === 'crew') { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause();
   if (!quiet) tick(6);
 }
 for (const b of $('scenes').children) b.onclick = () => setScene(b.dataset.s);
