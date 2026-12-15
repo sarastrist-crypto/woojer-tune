@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Woojer Tune">
+<meta name="theme-color" content="#0c0b0a">
+<title>Woojer Tune</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #0c0b0a;
+    --surface: #161412;
+    --surface-2: #1e1b18;
+    --hair: rgba(255,240,225,.08);
+    --text: #f6f1ea;
+    --muted: rgba(246,241,234,.55);
+    --faint: rgba(246,241,234,.3);
+    --ember: #ff6a3d;
+    --ember-deep: #c2401a;
+    --ember-glow: rgba(255,106,61,.35);
+    --ok: #7ed6a5;
+    --r: 22px;
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+  body { min-height: 100vh;
+    background: radial-gradient(120% 60% at 50% -10%, #2a1610 0%, var(--bg) 60%) fixed; }
+  .app { max-width: 480px; margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom)); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* ---------- Top bar ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+  .brand { font-weight: 700; letter-spacing: -.01em; font-size: 17px; }
+  .brand span { color: var(--muted); font-weight: 500; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
+    border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid var(--hair);
+    font-size: 13px; color: var(--muted); transition: all .3s var(--ease); }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .pill.on { color: var(--text); }
+  .pill.on .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .pill.busy .dot { background: var(--ember); animation: blink 1s infinite; }
+  .batt { display: inline-flex; align-items: center; gap: 4px; }
+  .batt svg { width: 20px; height: 10px; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  /* ---------- Hero ---------- */
+  .hero { position: relative; display: grid; place-items: center; height: 340px; margin: 6px 0 2px; }
+  .orb { position: absolute; width: 260px; height: 260px; display: grid; place-items: center;
+    --amp: .6; --speed: 1.6s; --glow: .5; }
+  .ring { position: absolute; inset: 0; border-radius: 50%;
+    border: 1.5px solid rgba(255,106,61,calc(.12 + var(--glow) * .25));
+    animation: breathe var(--speed) var(--ease) infinite; }
+  .ring:nth-child(2) { inset: 26px; animation-delay: calc(var(--speed) * -.25); }
+  .ring:nth-child(3) { inset: 52px; animation-delay: calc(var(--speed) * -.5); }
+  .core { position: absolute; inset: 82px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #ffb08f 0%, var(--ember) 38%, var(--ember-deep) 100%);
+    box-shadow: 0 0 calc(40px + var(--glow) * 60px) var(--ember-glow), inset 0 -10px 30px rgba(0,0,0,.25);
+    animation: thump var(--speed) var(--ease) infinite; transition: box-shadow .4s var(--ease); }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: .9; }
+    50% { transform: scale(calc(1 + var(--amp) * .09)); opacity: .35; }
+  }
+  @keyframes thump {
+    0%, 100% { transform: scale(1); }
+    12% { transform: scale(calc(1 + var(--amp) * .08)); }
+    30% { transform: scale(1); }
+  }
+  .orb.off .ring { border-color: rgba(255,255,255,.07); animation-play-state: paused; }
+  .orb.off .core { background: radial-gradient(circle at 38% 32%, #3a3430, #201c19); box-shadow: none; animation: none; }
+  .hero-text { position: relative; text-align: center; pointer-events: none; }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+  .now { font-size: 34px; font-weight: 750; letter-spacing: -.03em; line-height: 1.1; margin-top: 4px;
+    text-shadow: 0 2px 20px rgba(0,0,0,.35); transition: opacity .25s var(--ease), transform .25s var(--ease); }
+  .now.swap { opacity: 0; transform: translateY(6px); }
+  .hero-btn { position: absolute; inset: 0; margin: auto; width: 260px; height: 260px; border-radius: 50%; }
+  /* Feel pad: drag across the orb. Left/right = bass, up/down = intensity. */
+  .pad { position: absolute; inset: 0; margin: auto; width: 300px; height: 300px; border-radius: 50%; touch-action: none; }
+  .puck { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 0 24px rgba(255,180,150,.8);
+    opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
+  .pad.dragging .puck, .pad.show .puck { opacity: 1; }
+  .axis { position: absolute; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint);
+    opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
+  .pad.dragging .axis { opacity: 1; }
+  .axis.l { left: -14px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+  .axis.r { right: -14px; top: 50%; transform: translateY(-50%) rotate(90deg); }
+  .axis.t { top: -4px; left: 50%; transform: translate(-50%, -100%); }
+  .axis.b { bottom: -4px; left: 50%; transform: translate(-50%, 100%); }
+  .burst { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 2px solid var(--ember);
+    pointer-events: none; animation: burst .8s var(--ease) forwards; }
+  @keyframes burst { from { transform: scale(.8); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+  .hero-hint { text-align: center; color: var(--muted); font-size: 14px; min-height: 20px; margin-bottom: 18px; }
+
+  /* ---------- Sections ---------- */
+  .label { display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 13px; color: var(--muted); margin: 26px 2px 12px; }
+  .label b { color: var(--text); font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+  .label button { color: var(--ember); font-weight: 600; font-size: 14px; }
+
+  /* ---------- Profile cards ---------- */
+  .cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    margin: 0 -20px; padding: 4px 20px 10px; scroll-padding: 0 20px; scrollbar-width: none; }
+  .cards::-webkit-scrollbar { display: none; }
+  .card { flex: 0 0 138px; scroll-snap-align: start; text-align: left; padding: 16px 14px 14px;
+    border-radius: var(--r); background: var(--surface); border: 1px solid var(--hair);
+    transition: transform .2s var(--ease), border-color .3s, background .3s; position: relative; user-select: none; -webkit-user-select: none; }
+  .card:active { transform: scale(.96); }
+  .card.on { background: linear-gradient(160deg, #2a1a12, var(--surface) 70%); border-color: rgba(255,106,61,.55);
+    box-shadow: 0 8px 30px -12px var(--ember-glow); }
+  .card .name { font-weight: 650; font-size: 16px; letter-spacing: -.01em; }
+  .card .feel { font-size: 12.5px; color: var(--muted); margin-top: 2px; min-height: 18px; }
+  .bars { display: flex; gap: 4px; align-items: flex-end; height: 34px; margin-top: 16px; }
+  .bars i { flex: 1; border-radius: 3px; background: rgba(255,255,255,.12); transition: height .4s var(--ease); }
+  .card.on .bars i { background: var(--ember); }
+  .card .mine { position: absolute; top: 12px; right: 12px; font-size: 10px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--faint); }
+  .card.add { display: grid; place-items: center; text-align: center; color: var(--muted);
+    border-style: dashed; background: transparent; }
+  .card.add .plus { font-size: 28px; font-weight: 300; line-height: 1; color: var(--text); }
+
+  /* ---------- Sliders ---------- */
+  .panel { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 6px 18px; }
+  .ctl { padding: 16px 0 14px; }
+  .ctl + .ctl { border-top: 1px solid var(--hair); }
+  .ctl-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .ctl-name { font-weight: 600; }
+  .ctl-sub { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .ctl-val { font-size: 26px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .ctl-val small { font-size: 14px; color: var(--muted); font-weight: 500; margin-left: 1px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0;
+    background: transparent; --p: 50%; --from: 0%; touch-action: pan-y; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 8px;
+    background: linear-gradient(to right, rgba(255,255,255,.08) var(--from), var(--ember) var(--from), var(--ember) var(--p), rgba(255,255,255,.08) var(--p)); }
+  input[type=range].center::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, rgba(255,255,255,.08) min(var(--from), var(--p)), var(--ember) min(var(--from), var(--p)), var(--ember) max(var(--from), var(--p)), rgba(255,255,255,.08) max(var(--from), var(--p))); }
+  input[type=range]::-moz-range-track { height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); }
+  input[type=range]::-moz-range-progress { height: 8px; border-radius: 8px; background: var(--ember); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%;
+    background: #fff; margin-top: -11px; box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 0 6px rgba(255,106,61,.0);
+    transition: box-shadow .2s var(--ease), transform .15s var(--ease); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 0 8px rgba(255,106,61,.18); }
+  input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 0; }
+  input[type=range]:disabled { opacity: .35; }
+  .ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+
+  /* ---------- Lab + footer ---------- */
+  details.lab { margin-top: 14px; }
+  details.lab summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 18px; border-radius: var(--r); background: transparent; border: 1px solid var(--hair); color: var(--muted); }
+  details.lab summary::-webkit-details-marker { display: none; }
+  details.lab summary .chev { transition: transform .25s var(--ease); }
+  details.lab[open] summary .chev { transform: rotate(90deg); }
+  details.lab .panel { margin-top: 10px; }
+  .lab-note { font-size: 13px; color: var(--muted); padding: 14px 0 4px; }
+  .quiet { display: block; width: 100%; text-align: center; color: var(--muted); font-size: 14px;
+    padding: 18px 0 6px; }
+  .quiet:active { color: var(--text); }
+
+  /* ---------- Connect / unsupported ---------- */
+  .cta { display: block; width: 100%; height: 58px; border-radius: 18px; font-size: 17px; font-weight: 650;
+    background: var(--text); color: #120f0d; transition: transform .15s var(--ease), opacity .2s; }
+  .cta:active { transform: scale(.98); }
+  .cta:disabled { opacity: .5; }
+  .help { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 20px; }
+  .help h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.02em; }
+  .help p { color: var(--muted); margin: 0 0 16px; }
+  .step { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--hair); }
+  .step .n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2);
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--ember); }
+  .step a { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--ember);
+    text-underline-offset: 3px; }
+  .url { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2);
+    font: 13px ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
+
+  /* ---------- Sheet + toast ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none;
+    transition: opacity .25s var(--ease); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 10; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; max-width: 480px; margin: 0 auto;
+    background: var(--surface); border-radius: 26px 26px 0 0; border: 1px solid var(--hair); border-bottom: 0;
+    padding: 10px 20px max(20px, env(safe-area-inset-bottom)); transform: translateY(105%);
+    transition: transform .35s var(--ease); }
+  .sheet.show { transform: none; }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); margin: 0 auto 16px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.02em; }
+  .sheet p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .sheet input { width: 100%; height: 52px; border-radius: 14px; border: 1px solid var(--hair); background: var(--bg);
+    color: var(--text); font: inherit; font-size: 17px; padding: 0 16px; outline: none; margin-bottom: 12px; }
+  .sheet input:focus { border-color: rgba(255,106,61,.6); }
+  .sheet .row { display: flex; gap: 10px; }
+  .sheet .row button { flex: 1; height: 52px; border-radius: 14px; font-weight: 650; }
+  .btn-soft { background: var(--surface-2); }
+  .btn-main { background: var(--text); color: #120f0d; }
+  .btn-danger { background: #3a1a14; color: #ffb4a0; }
+  .toast { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); z-index: 20;
+    transform: translate(-50%, -140%); transition: transform .35s var(--ease);
+    background: rgba(30,27,24,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--hair); padding: 10px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
+  .toast.show { transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring, .core { animation: none !important; }
+    * { transition-duration: .01s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="top">
+    <div class="brand">Woojer <span>Tune</span></div>
+    <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span><span class="batt hidden" id="batt"></span></div>
+  </div>
+
+  <!-- Unsupported browser -->
+  <section id="unsupported" class="hidden" style="margin-top:24px">
+    <div class="help">
+      <h2>One quick step</h2>
+      <p>This browser can’t reach Bluetooth devices. Open this page in one that can:</p>
+      <div class="step"><span class="n">1</span><div><b>iPhone</b> — install <a href="https://apps.apple.com/app/id1492822055">Bluefy</a> (free), then open this page in it.</div></div>
+      <div class="step"><span class="n">2</span><div><b>Android</b> — open this page in <b>Chrome</b>.</div></div>
+      <div class="url" id="here"></div>
+    </div>
+  </section>
+
+  <main id="main">
+    <div class="hero">
+      <div class="orb off" id="orb"><div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="core"></div></div>
+      <div class="hero-text">
+        <div class="eyebrow" id="eyebrow">Woojer Strap</div>
+        <div class="now" id="now">Tap to connect</div>
+      </div>
+      <button class="hero-btn" id="heroBtn" aria-label="Connect to Woojer"></button>
+      <div class="pad hidden" id="pad" aria-label="Feel pad: drag sideways for bass, up and down for intensity">
+        <span class="axis l">Light</span><span class="axis r">Heavy</span>
+        <span class="axis t">Full</span><span class="axis b">Soft</span>
+        <div class="puck" id="puck"></div>
+      </div>
+    </div>
+    <div class="hero-hint" id="hint">Turn your strap on and keep it close.</div>
+
+    <div id="controls" class="hidden">
+      <div class="label"><b>Your vibe</b><span id="swipeHint">swipe for more</span></div>
+      <div class="cards" id="cards"></div>
+
+      <div class="label"><b>Shape it</b><button id="saveBtn">Save as profile</button></div>
+      <div class="panel" id="mainCtl"></div>
+
+      <details class="lab">
+        <summary><span>Lab · experimental settings</span><span class="chev">›</span></summary>
+        <div class="panel">
+          <div class="lab-note">Settings found on the strap whose effect isn’t confirmed yet. Play music and see what you feel.</div>
+          <div id="labCtl"></div>
+        </div>
+      </details>
+
+      <button class="quiet" id="resetBtn">Restore Woojer defaults</button>
+      <button class="quiet" id="disconnectBtn" style="padding-top:2px">Disconnect</button>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div id="sheetBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+// ---------- Strap map (found by testing, Dec 2026) ----------
+const SVC = '01f800a5-a785-4bef-ae23-fc7c304a547f';
+const S = {
+  strength: { uuid: '20812f1b-8e4a-4bfd-a4dd-5b69474d5001', fmt: 'u8', min: 0, max: 100, step: 10,
+    name: 'Strength', sub: 'Overall power, like the strap’s buttons', unit: '%', ends: ['Off', 'Max'] },
+  level: { uuid: '6535b0d4-c135-46cd-a179-65da5339ffe2', fmt: 'u8', min: 50, max: 100, step: 1,
+    name: 'Intensity', sub: 'Smooth fine-tune on top of strength', unit: '%', ends: ['Light', 'Full'] },
+  boost: { uuid: '0d6e8c6b-2e76-4fe9-8fd4-d5af0c929308', fmt: 'i16', min: -10, max: 10, step: 1, center: true,
+    name: 'Bass boost', sub: 'More kick and 808, or lighter bass', unit: '', ends: ['Lighter', 'Heavier'] },
+  expA: { uuid: '2935eb7b-bd9c-4c08-9329-b85d05298f13', fmt: 'i16', min: -10, max: 10, step: 1, center: true,
+    name: 'Setting A', sub: 'Unknown · shipped at 0', unit: '', ends: ['−10', '+10'] },
+  mode: { uuid: 'f0a0b004-41d9-4a3d-a506-3007e7000000', fmt: 'u16', min: 0, max: 3, step: 1,
+    name: 'Mode', sub: 'Shipped at 1 · no clear effect yet', unit: '', ends: ['0', '3'] },
+  expB: { uuid: '6b3195e8-00ac-4f8f-8aba-620185e9d5a8', fmt: 'u16', min: 40, max: 250, step: 5,
+    name: 'Setting B', sub: 'Shipped at 140 · no clear effect yet', unit: '', ends: ['40', '250'] },
+};
+const MAIN = ['strength', 'level', 'boost'];
+const LAB = ['expA', 'mode', 'expB'];
+const DEFAULTS = { strength: 100, level: 100, boost: 0, expA: 0, mode: 1, expB: 140 };
+
+const BUILT_IN = [
+  { name: 'Hip-hop',   feel: 'Heavy 808s',     v: { strength: 100, level: 100, boost: 6 } },
+  { name: 'R&B',       feel: 'Warm and deep',  v: { strength: 90,  level: 95,  boost: 4 } },
+  { name: 'EDM',       feel: 'Big drops',      v: { strength: 100, level: 100, boost: 4 } },
+  { name: 'Pop',       feel: 'Balanced',       v: { strength: 80,  level: 90,  boost: 2 } },
+  { name: 'Gospel',    feel: 'Full and warm',  v: { strength: 80,  level: 90,  boost: 2 } },
+  { name: 'Rock',      feel: 'Light bass',     v: { strength: 60,  level: 75,  boost: 0 } },
+  { name: 'Jazz & Soul', feel: 'Gentle',       v: { strength: 50,  level: 65,  boost: 0 } },
+  { name: 'Movies',    feel: 'Rumble',         v: { strength: 90,  level: 100, boost: 3 } },
+  { name: 'Default',   feel: 'As shipped',     v: { strength: 100, level: 100, boost: 0 } },
+];
+
+// ---------- State ----------
+let device = null, chars = {}, values = {}, active = localStorage.getItem('woojerActive');
+const $ = id => document.getElementById(id);
+const mine = () => JSON.parse(localStorage.getItem('woojerProfiles') || '[]');
+const saveMine = l => localStorage.setItem('woojerProfiles', JSON.stringify(l));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tick = (ms = 8) => navigator.vibrate && navigator.vibrate(ms);
+
+function toast(msg, ms = 1800) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function setPill(text, state = '') { $('pill').className = 'pill ' + state; $('pillText').textContent = text; }
+function setBattery(pct) {
+  const el = $('batt');
+  if (pct == null) { el.classList.add('hidden'); return; }
+  const w = Math.max(2, Math.round(14 * pct / 100));
+  el.innerHTML = `<svg viewBox="0 0 20 10"><rect x=".5" y=".5" width="17" height="9" rx="2.5" fill="none" stroke="currentColor" opacity=".6"/><rect x="18.5" y="3" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".6"/><rect x="2" y="2" width="${w}" height="6" rx="1.5" fill="${pct <= 20 ? '#ff6a3d' : 'currentColor'}"/></svg>${pct}%`;
+  el.classList.remove('hidden');
+}
+
+// ---------- Encoding ----------
+function decode(fmt, dv) {
+  if (!dv || !dv.byteLength) return null;
+  if (fmt === 'u8' || dv.byteLength < 2) return dv.getUint8(0);
+  return fmt === 'i16' ? dv.getInt16(0, false) : dv.getUint16(0, false);
+}
+function encode(fmt, v) {
+  if (fmt === 'u8') return new Uint8Array([v & 0xff]);
+  const d = new DataView(new ArrayBuffer(2));
+  fmt === 'i16' ? d.setInt16(0, v, false) : d.setUint16(0, v, false);
+  return new Uint8Array(d.buffer);
+}
+
+// One Bluetooth request at a time; the strap can't take overlapping ones.
+let queue = Promise.resolve();
+const enqueue = fn => (queue = queue.then(fn, fn));
+const timers = {};
+function writeSetting(key, v) {
+  values[key] = v;
+  clearTimeout(timers[key]);
+  timers[key] = setTimeout(() => enqueue(async () => {
+    const c = chars[key];
+    if (!c || !device?.gatt.connected) return;
+    try {
+      const data = encode(S[key].fmt, values[key]);
+      await (c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data));
+    } catch (e) { toast('Couldn’t set ' + S[key].name.toLowerCase()); }
+  }), 110);
+}
+
+// ---------- Bluetooth ----------
+async function connect() {
+  if (device?.gatt.connected) return;
+  try {
+    if (!device) {
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'Woojer' }, { services: [SVC] }],
+        optionalServices: [SVC, 'battery_service'],
+      });
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+    }
+    setPill('Connecting', 'busy'); $('now').textContent = 'Connecting…'; $('hint').textContent = '';
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    chars = {};
+    for (const k of Object.keys(S)) { try { chars[k] = await svc.getCharacteristic(S[k].uuid); } catch {} }
+    for (const k of Object.keys(chars)) { try { values[k] = decode(S[k].fmt, await chars[k].readValue()); } catch {} }
+    for (const k of ['strength', 'level']) {
+      const c = chars[k];
+      if (c?.properties.notify) {
+        try {
+          await c.startNotifications();
+          c.addEventListener('characteristicvaluechanged', e => { values[k] = decode(S[k].fmt, e.target.value); render(); });
+        } catch {}
+      }
+    }
+    try {
+      const b = await (await server.getPrimaryService('battery_service')).getCharacteristic('battery_level');
+      setBattery((await b.readValue()).getUint8(0));
+    } catch { setBattery(null); }
+    onConnected();
+  } catch (e) {
+    if (e.name === 'NotFoundError' || e.name === 'AbortError') { idle(); return; }
+    idle(); toast('Couldn’t connect. Is the strap on and close?', 3000);
+  }
+}
+
+function onConnected() {
+  setPill(device.name?.replace('Woojer ', '') || 'Woojer', 'on');
+  $('heroBtn').classList.add('hidden');
+  $('pad').classList.remove('hidden');
+  $('controls').classList.remove('hidden');
+  $('hint').textContent = 'Pick a vibe, or drag the orb to shape it.';
+  tick(20);
+  render(); renderCards();
+}
+function idle(text = 'Tap to connect', hint = 'Turn your strap on and keep it close.') {
+  setPill('Not connected'); setBattery(null);
+  $('orb').classList.add('off'); $('eyebrow').textContent = 'Woojer Strap';
+  $('now').textContent = text; $('hint').textContent = hint;
+  $('heroBtn').classList.remove('hidden'); $('controls').classList.add('hidden'); $('pad').classList.add('hidden');
+}
+
+// ---------- Feel pad ----------
+function placePuck() {
+  const r = 120;
+  const x = ((values.boost ?? 0) / 10) * r;
+  const y = -(((values.level ?? 100) - 75) / 25) * r;
+  $('puck').style.transform = `translate(${x}px, ${y}px)`;
+}
+function burst() {
+  const b = document.createElement('div'); b.className = 'burst';
+  $('orb').parentNode.appendChild(b); setTimeout(() => b.remove(), 900);
+}
+(function setupPad() {
+  const pad = $('pad'); let down = false, lastB, lastL;
+  const move = e => {
+    const rect = pad.getBoundingClientRect(), r = 120;
+    let dx = e.clientX - (rect.left + rect.width / 2), dy = e.clientY - (rect.top + rect.height / 2);
+    const d = Math.hypot(dx, dy); if (d > r) { dx *= r / d; dy *= r / d; }
+    const boost = Math.round(dx / r * 10), level = Math.round(75 - dy / r * 25);
+    if (boost !== lastB || level !== lastL) { tick(5); lastB = boost; lastL = level; }
+    if (chars.boost) writeSetting('boost', boost);
+    if (chars.level) writeSetting('level', level);
+    $('puck').style.transform = `translate(${dx}px, ${dy}px)`;
+    setActive(null); render(); placePuck.skip = true;
+    $('hint').textContent = `Bass ${boost > 0 ? '+' : ''}${boost} · Intensity ${level}%`;
+  };
+  pad.addEventListener('pointerdown', e => { down = true; pad.setPointerCapture(e.pointerId); pad.classList.add('dragging'); move(e); });
+  pad.addEventListener('pointermove', e => { if (down) move(e); });
+  const up = () => { if (!down) return; down = false; pad.classList.remove('dragging'); placePuck.skip = false; burst(); };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+})();
+function onDisconnected() { idle('Tap to reconnect', 'The strap disconnected. Make sure it’s on.'); }
+
+// ---------- Rendering ----------
+function ctlHTML(k) {
+  const s = S[k];
+  return `<div class="ctl">
+    <div class="ctl-head"><div><div class="ctl-name">${s.name}</div><div class="ctl-sub">${s.sub}</div></div>
+      <div class="ctl-val" id="v_${k}">—</div></div>
+    <input type="range" id="r_${k}" class="${s.center ? 'center' : ''}" min="${s.min}" max="${s.max}" step="${s.step}" aria-label="${s.name}">
+    <div class="ends"><span>${s.ends[0]}</span><span>${s.ends[1]}</span></div></div>`;
+}
+function buildControls() {
+  $('mainCtl').innerHTML = MAIN.map(ctlHTML).join('');
+  $('labCtl').innerHTML = LAB.map(ctlHTML).join('');
+  for (const k of [...MAIN, ...LAB]) {
+    const r = $('r_' + k);
+    let last = null;
+    r.addEventListener('input', () => {
+      const v = Math.round(+r.value);
+      if (v !== last) { tick(); last = v; }
+      writeSetting(k, v);
+      if (MAIN.includes(k)) setActive(null);
+      render();
+    });
+  }
+}
+function fmtVal(k, v) {
+  const s = S[k];
+  if (s.center) return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+  return v + (s.unit ? `<small>${s.unit}</small>` : '');
+}
+function paintRange(r, k, v) {
+  const s = S[k], pct = (v - s.min) / (s.max - s.min) * 100;
+  r.style.setProperty('--p', pct + '%');
+  r.style.setProperty('--from', s.center ? ((0 - s.min) / (s.max - s.min) * 100) + '%' : '0%');
+}
+function render() {
+  for (const k of [...MAIN, ...LAB]) {
+    const r = $('r_' + k), has = chars[k] && values[k] != null;
+    r.disabled = !has;
+    if (!has) { $('v_' + k).textContent = '—'; continue; }
+    const v = Math.max(S[k].min, Math.min(S[k].max, values[k]));
+    if (document.activeElement !== r) r.value = v;
+    paintRange(r, k, +r.value);
+    $('v_' + k).innerHTML = fmtVal(k, values[k]);
+  }
+  updateOrb();
+}
+function updateOrb() {
+  const orb = $('orb');
+  const connected = device?.gatt.connected;
+  orb.classList.toggle('off', !connected);
+  if (!connected) return;
+  const st = (values.strength ?? 100) / 100, lv = ((values.level ?? 100) - 50) / 50, bo = ((values.boost ?? 0) + 10) / 20;
+  const amp = Math.max(.08, st * (.55 + .45 * lv));
+  orb.style.setProperty('--amp', amp.toFixed(2));
+  orb.style.setProperty('--glow', (amp * .6 + bo * .4).toFixed(2));
+  orb.style.setProperty('--speed', (1.9 - bo * .9).toFixed(2) + 's');
+  $('eyebrow').textContent = 'Now feeling';
+  setNow(active || 'Custom');
+  $('pad').classList.toggle('show', !active);
+  if (!placePuck.skip) placePuck();
+}
+function setNow(text) {
+  const el = $('now');
+  if (el.textContent === text) return;
+  el.classList.add('swap');
+  setTimeout(() => { el.textContent = text; el.classList.remove('swap'); }, 160);
+}
+
+function profiles() { return [...BUILT_IN, ...mine().map(p => ({ ...p, custom: true }))]; }
+function bars(v) {
+  const h = [v.strength / 100, (v.level - 50) / 50, (v.boost + 10) / 20];
+  return h.map(x => `<i style="height:${Math.round(18 + Math.max(0, Math.min(1, x)) * 82)}%"></i>`).join('');
+}
+function renderCards() {
+  const box = $('cards'); box.innerHTML = '';
+  for (const p of profiles()) {
+    const b = document.createElement('button');
+    b.className = 'card' + (active === p.name ? ' on' : '');
+    b.innerHTML = `${p.custom ? '<span class="mine">Mine</span>' : ''}<div class="name">${esc(p.name)}</div>
+      <div class="feel">${esc(p.feel || 'Your mix')}</div><div class="bars">${bars(p.v)}</div>`;
+    let press;
+    b.addEventListener('pointerdown', () => { if (p.custom) press = setTimeout(() => { press = 'long'; tick(25); askDelete(p.name); }, 550); });
+    b.addEventListener('pointerup', () => { if (press === 'long') { press = null; return; } clearTimeout(press); press = null; apply(p); });
+    b.addEventListener('pointerleave', () => { if (press !== 'long') clearTimeout(press); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    box.appendChild(b);
+  }
+  const add = document.createElement('button');
+  add.className = 'card add';
+  add.innerHTML = '<div><div class="plus">+</div><div class="feel">Save current</div></div>';
+  add.onclick = askSave;
+  box.appendChild(add);
+}
+function setActive(name) {
+  active = name;
+  name ? localStorage.setItem('woojerActive', name) : localStorage.removeItem('woojerActive');
+  for (const c of document.querySelectorAll('.card')) c.classList.toggle('on', c.querySelector('.name')?.textContent === name);
+}
+function apply(p) {
+  for (const [k, v] of Object.entries(p.v)) if (chars[k]) writeSetting(k, v);
+  setActive(p.name); tick(15); render(); burst();
+  $('hint').textContent = p.feel ? p.name + ' · ' + p.feel.toLowerCase() : p.name;
+}
+
+// ---------- Sheet (save / delete) ----------
+function openSheet(html) {
+  $('sheetBody').innerHTML = html;
+  $('scrim').classList.add('show'); $('sheet').classList.add('show');
+}
+function closeSheet() { $('scrim').classList.remove('show'); $('sheet').classList.remove('show'); }
+$('scrim').onclick = closeSheet;
+
+function askSave() {
+  openSheet(`<h3>Save this feel</h3><p>Name it after an artist, a playlist, or a moment.</p>
+    <input id="pname" maxlength="18" placeholder="e.g. Late-night Drake" autocomplete="off">
+    <div class="row"><button class="btn-soft" id="sCancel">Cancel</button><button class="btn-main" id="sSave">Save</button></div>`);
+  setTimeout(() => $('pname').focus(), 300);
+  $('sCancel').onclick = closeSheet;
+  const go = () => {
+    const name = $('pname').value.trim();
+    if (!name) { $('pname').focus(); return; }
+    if (BUILT_IN.some(p => p.name.toLowerCase() === name.toLowerCase())) { toast('That name’s taken'); return; }
+    const list = mine().filter(p => p.name !== name);
+    list.push({ name, feel: 'Your mix', v: { strength: values.strength ?? 100, level: values.level ?? 100, boost: values.boost ?? 0 } });
+    saveMine(list); closeSheet(); active = name; localStorage.setItem('woojerActive', name);
+    renderCards(); render(); toast('Saved “' + name + '”'); tick(20);
+    $('cards').scrollTo({ left: $('cards').scrollWidth, behavior: 'smooth' });
+  };
+  $('sSave').onclick = go;
+  $('pname').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function askDelete(name) {
+  openSheet(`<h3>Delete “${esc(name)}”?</h3><p>This only removes the profile from this phone.</p>
+    <div class="row"><button class="btn-soft" id="dCancel">Keep</button><button class="btn-danger" id="dGo">Delete</button></div>`);
+  $('dCancel').onclick = closeSheet;
+  $('dGo').onclick = () => {
+    saveMine(mine().filter(p => p.name !== name));
+    if (active === name) setActive(null);
+    closeSheet(); renderCards(); render(); toast('Deleted');
+  };
+}
+function resetDefaults() {
+  for (const [k, v] of Object.entries(DEFAULTS)) if (chars[k]) writeSetting(k, v);
+  setActive('Default'); render(); toast('Back to Woojer defaults');
+}
+
+// ---------- Start ----------
+buildControls();
+$('heroBtn').onclick = connect;
+$('saveBtn').onclick = askSave;
+$('resetBtn').onclick = resetDefaults;
+$('disconnectBtn').onclick = () => device?.gatt.connected && device.gatt.disconnect();
+$('here').textContent = location.href;
+$('cards').addEventListener('scroll', () => { $('swipeHint').style.opacity = 0; }, { once: true });
+if (!navigator.bluetooth) { $('unsupported').classList.remove('hidden'); $('main').classList.add('hidden'); }
+</script>
+</body>
+</html>
