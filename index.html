@@ -106,7 +106,14 @@
     transition: transform .12s var(--ease), border-color .3s; }
   .rhythm button:active { transform: scale(.97); }
   .rhythm button.on { border-color: var(--c1); box-shadow: inset 0 0 0 1px var(--c1); }
-  .rhythm .led { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .rhythm .led { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); transition: transform .08s; }
+  .rhythm + .rhythm { margin-top: 8px; }
+  .rhythm .nudge { flex: 0 0 52px; font-size: 18px; color: var(--muted); }
+  .rhythm .nudge small { display: block; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; margin-top: -2px; }
+  .rhythm .nudge { flex-direction: column; gap: 0; line-height: 1.1; }
+  .beatdots { display: inline-flex; gap: 5px; margin-left: 8px; vertical-align: middle; }
+  .beatdots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background .05s, transform .05s; }
+  .beatdots i.hit { background: #fff; transform: scale(1.5); box-shadow: 0 0 8px var(--c1); }
   .rhythm button.on .led { background: var(--c1); box-shadow: 0 0 10px var(--c1); }
   .hero-hint { text-align: center; color: var(--muted); font-size: 13.5px; min-height: 20px; margin: 10px 0 4px; }
 
@@ -249,7 +256,7 @@
       <div class="stage-text">
         <div class="eyebrow" id="eyebrow">Woojer Strap</div>
         <div class="now" id="now">Tap to connect</div>
-        <div class="bpm-tag hidden" id="bpmTag"></div>
+        <div class="bpm-tag hidden"><span id="bpmTag"></span><span class="beatdots" id="beatDots"><i></i><i></i><i></i><i></i></span></div>
       </div>
       <button class="hero-btn" id="heroBtn" aria-label="Connect to Woojer"></button>
       <div class="pad hidden" id="pad" aria-label="Feel pad: drag sideways for bass, up and down for intensity">
@@ -264,8 +271,13 @@
       <button data-s="dance">Dancers</button><button data-s="bars">Bars</button><button data-s="crew">Crew</button>
     </div>
     <div class="rhythm">
-      <button id="tapBtn"><span class="led" id="tapLed"></span><span id="tapText">Tap the beat</span></button>
-      <button id="micBtn"><span class="led"></span><span id="micText">Listen</span></button>
+      <button class="nudge" id="earlier" aria-label="Move beat earlier">‹<small>Earlier</small></button>
+      <button id="tapBtn"><span class="led" id="tapLed"></span><span id="tapText">Tap 4× on the beat</span></button>
+      <button class="nudge" id="later" aria-label="Move beat later">›<small>Later</small></button>
+    </div>
+    <div class="rhythm">
+      <button id="feelBtn"><span class="led" id="feelLed"></span><span id="feelText">Feel the strap</span></button>
+      <button id="micBtn"><span class="led" id="micLed"></span><span id="micText">Listen</span></button>
     </div>
     <div class="hero-hint" id="hint">Turn your strap on and keep it close.</div>
 
@@ -445,11 +457,11 @@ function onConnected() {
   $('heroBtn').classList.add('hidden');
   $('pad').classList.remove('hidden');
   $('controls').classList.remove('hidden');
-  $('bpmTag').classList.remove('hidden');
+  $('bpmTag').parentElement.classList.remove('hidden');
   $('hint').textContent = 'Pick a vibe, or drag across the animation to shape it.';
   tick(20);
   const p = profiles().find(x => x.name === active);
-  if (p) { setColors(profileColors(p)); setBpm(p.bpm || bpm, false); }
+  if (p) { setColors(profileColors(p)); setBpm(tempos[p.name] || p.bpm || bpm, false); }
   render(); renderCards();
 }
 function idle(text = 'Tap to connect', hint = 'Turn your strap on and keep it close.') {
@@ -457,73 +469,159 @@ function idle(text = 'Tap to connect', hint = 'Turn your strap on and keep it cl
   $('eyebrow').textContent = 'Woojer Strap';
   $('now').textContent = text; $('hint').textContent = hint;
   $('heroBtn').classList.remove('hidden'); $('controls').classList.add('hidden'); $('pad').classList.add('hidden');
-  $('bpmTag').classList.add('hidden');
+  $('bpmTag').parentElement.classList.add('hidden');
 }
 function onDisconnected() { idle('Tap to reconnect', 'The strap disconnected. Make sure it’s on.'); }
 
-// ---------- Rhythm: genre tempo, tap tempo, or the microphone ----------
-let bpm = 90, beatT0 = performance.now() / 1000, lastBeat = -10, listening = false, analyser = null, freq = null, micStream = null;
-let bassAvg = 0, beatTimes = [];
-function setBpm(v, resetPhase = true) {
-  bpm = Math.max(50, Math.min(180, Math.round(v)));
-  if (resetPhase) beatT0 = performance.now() / 1000;
-  $('bpmTag').textContent = (listening ? 'Listening · ' : '') + bpm + ' BPM';
+// ---------- Rhythm ----------
+// One beat clock (bpm + the moment of a beat) drives every animation. Taps set it exactly;
+// Feel (motion sensor on the strap) and Listen (microphone) keep nudging it onto the real kicks.
+let bpm = 90, beatT0 = performance.now() / 1000;
+let source = 'vibe';                       // vibe | tap | feel | mic
+let lastOnset = -10, onsets = [], locked = 0;
+const nowS = () => performance.now() / 1000;
+const tempos = JSON.parse(localStorage.getItem('woojerTempos') || '{}');
+function showTempo() {
+  const label = { vibe: '', tap: 'Tapped · ', feel: 'Feeling · ', mic: 'Listening · ' }[source];
+  $('bpmTag').textContent = label + Math.round(bpm) + ' BPM' + (source !== 'vibe' && source !== 'tap' && locked >= 4 ? ' · locked' : '');
 }
+function setBpm(v, resetPhase = true) {
+  bpm = Math.max(50, Math.min(180, v));
+  if (resetPhase) beatT0 = nowS();
+  showTempo();
+}
+function rememberTempo() {
+  if (!active) return;
+  tempos[active] = Math.round(bpm * 10) / 10;
+  localStorage.setItem('woojerTempos', JSON.stringify(tempos));
+}
+
+// Tap: fit a straight line through the taps, which gives both the tempo and where the beat falls.
 let taps = [];
 $('tapBtn').onclick = () => {
-  const now = performance.now() / 1000;
-  taps = taps.filter(t => now - t < 3); taps.push(now);
-  $('tapLed').style.background = colA; setTimeout(() => $('tapLed').style.background = '', 120);
+  const now = nowS();
+  if (taps.length && now - taps[taps.length - 1] > 2) taps = [];
+  taps.push(now); taps = taps.slice(-8);
+  const led = $('tapLed'); led.style.background = colA; led.style.transform = 'scale(1.6)';
+  setTimeout(() => { led.style.background = ''; led.style.transform = ''; }, 110);
   tick(6);
-  if (taps.length >= 3) {
-    const gaps = taps.slice(1).map((t, i) => t - taps[i]);
-    setBpm(60 / (gaps.reduce((a, b) => a + b) / gaps.length));
-    beatT0 = now;
-    $('tapText').textContent = bpm + ' BPM · tap again';
-  } else $('tapText').textContent = 'Keep tapping…';
-  clearTimeout($('tapBtn').t); $('tapBtn').t = setTimeout(() => $('tapText').textContent = 'Tap the beat', 2500);
+  if (taps.length >= 4) {
+    const n = taps.length, xs = taps.map((_, i) => i), mx = (n - 1) / 2, my = taps.reduce((a, b) => a + b) / n;
+    let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (taps[i] - my); sxx += (xs[i] - mx) ** 2; }
+    const period = sxy / sxx;
+    source = source === 'vibe' ? 'tap' : source;
+    setBpm(60 / period, false);
+    beatT0 = my + (n - 1 - mx) * period;    // the fitted time of the last tap
+    rememberTempo();
+    $('tapText').textContent = Math.round(bpm) + ' BPM' + (active ? ' · saved' : '');
+  } else $('tapText').textContent = ['', 'Keep going…', 'Two more…', 'One more…'][taps.length];
+  clearTimeout($('tapBtn').t); $('tapBtn').t = setTimeout(() => $('tapText').textContent = 'Tap 4× on the beat', 2600);
 };
+function nudge(sec) { beatT0 += sec; tick(5); flashHint(sec < 0 ? 'Beat moved earlier' : 'Beat moved later'); }
+$('earlier').onclick = () => nudge(-0.025);
+$('later').onclick = () => nudge(0.025);
+function flashHint(t) { $('hint').textContent = t; clearTimeout(flashHint.t); flashHint.t = setTimeout(() => $('hint').textContent = '', 1400); }
+
+// A detected kick (from the sensor or the mic): learn the tempo and pull the clock onto it.
+function onset(t) {
+  onsets.push(t); onsets = onsets.filter(x => t - x < 8);
+  lastOnset = t;
+  if (onsets.length >= 5) {
+    const ioi = onsets.slice(1).map((x, i) => x - onsets[i]).map(d => { while (d < .4) d *= 2; while (d > .86) d /= 2; return d; }).sort((a, b) => a - b);
+    const med = ioi[ioi.length >> 1], est = 60 / med;
+    if (Math.abs(est - bpm) > 4) { setBpm(est, false); locked = 0; }    // clearly a different tempo: jump to it
+  }
+  const P = 60 / bpm, k = Math.round((t - beatT0) / P), err = t - (beatT0 + k * P);
+  if (Math.abs(err) < P * .3) {
+    beatT0 += err * (locked < 3 ? .6 : .35);                           // phase follows the kicks
+    bpm = Math.max(50, Math.min(180, bpm * (1 - (err / P) * .08)));     // kicks early = speed up, late = slow down
+    locked = Math.min(8, locked + 1);
+  } else if (locked < 3) { beatT0 = t; locked = 0; }                   // not locked yet: this kick is beat 1
+  else locked = Math.max(0, locked - 1);
+  showTempo();
+}
+
+// Feel: the phone's motion sensor, resting on or against the strap.
+let feeling = false, mLp = null, mEnv = 0, mAvg = .02, lastMotion = 0;
+function onMotion(e) {
+  const a = e.acceleration?.x != null ? e.acceleration : e.accelerationIncludingGravity;
+  if (!a || a.x == null) return;
+  lastMotion = nowS();
+  const m = Math.hypot(a.x, a.y, a.z);
+  mLp = mLp == null ? m : mLp * .9 + m * .1;
+  const en = Math.abs(m - mLp);
+  mEnv = Math.max(en, mEnv * .8);
+  mAvg = mAvg * .985 + mEnv * .015;
+  const t = lastMotion;
+  $('feelLed').style.transform = `scale(${1 + Math.min(.8, mEnv / (mAvg * 3 + 1e-4))})`;
+  if (mEnv > mAvg * 1.9 && mEnv > .04 && t - lastOnset > .27) onset(t);
+}
+$('feelBtn').onclick = async () => {
+  if (feeling) { stopFeel(); return; }
+  try {
+    if (typeof DeviceMotionEvent?.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') throw 0;
+    stopMic();
+    addEventListener('devicemotion', onMotion);
+    feeling = true; source = 'feel'; locked = 0; onsets = [];
+    $('feelBtn').classList.add('on'); $('feelText').textContent = 'Feeling';
+    flashHint('Rest your phone on the strap');
+    showTempo();
+    setTimeout(() => { if (feeling && nowS() - lastMotion > 1.5) { stopFeel(); toast('This browser can’t read the motion sensor', 3000); } }, 2000);
+  } catch { toast('Motion sensor not allowed', 2600); }
+};
+function stopFeel() {
+  if (!feeling) return;
+  removeEventListener('devicemotion', onMotion);
+  feeling = false; source = taps.length >= 4 ? 'tap' : 'vibe'; locked = 0;
+  $('feelBtn').classList.remove('on'); $('feelText').textContent = 'Feel the strap'; $('feelLed').style.transform = '';
+  rememberTempo(); showTempo();
+}
+
+// Listen: the microphone, for when music plays out loud.
+let listening = false, analyser = null, freq = null, micStream = null, bassAvg = 0;
 $('micBtn').onclick = async () => {
   if (listening) { stopMic(); return; }
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = ctx.createMediaStreamSource(micStream);
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .5;
-    src.connect(analyser); freq = new Uint8Array(analyser.frequencyBinCount);
-    listening = true; $('micBtn').classList.add('on'); $('micText').textContent = 'Listening';
-    setBpm(bpm, false); toast('Listening for the beat');
+    ctx.createMediaStreamSource(micStream).connect(analyser); freq = new Uint8Array(analyser.frequencyBinCount);
+    stopFeel();
+    listening = true; source = 'mic'; locked = 0; onsets = [];
+    $('micBtn').classList.add('on'); $('micText').textContent = 'Listening';
+    showTempo(); toast('Listening for the beat');
   } catch { toast('Microphone not available here', 2600); }
 };
 function stopMic() {
+  if (!listening) return;
   listening = false; micStream?.getTracks().forEach(t => t.stop()); analyser = null;
-  $('micBtn').classList.remove('on'); $('micText').textContent = 'Listen'; setBpm(bpm, false);
+  source = taps.length >= 4 ? 'tap' : 'vibe'; locked = 0;
+  $('micBtn').classList.remove('on'); $('micText').textContent = 'Listen'; rememberTempo(); showTempo();
 }
 
 // Returns 0..1 "kick" envelope plus a softer off-beat, and fills a spectrum.
 const spec = new Float32Array(32);
+let lastDot = -1;
 function rhythm(t) {
-  let kick, hat;
+  const P = 60 / bpm, beats = (t - beatT0) / P, ph = ((beats % 1) + 1) % 1;
+  let kick = Math.exp(-ph * 6);
+  const hat = Math.exp(-((ph + .5) % 1) * 12) * .35;
   if (listening && analyser) {
     analyser.getByteFrequencyData(freq);
     let bass = 0; for (let i = 1; i < 6; i++) bass += freq[i]; bass /= 5 * 255;
     bassAvg = bassAvg * .95 + bass * .05;
-    if (bass > bassAvg * 1.3 && bass > .25 && t - lastBeat > .28) {
-      if (t - lastBeat < 1.5) { beatTimes.push(t - lastBeat); beatTimes = beatTimes.slice(-8); }
-      lastBeat = t;
-      if (beatTimes.length >= 4) { const s = [...beatTimes].sort(); setBpm(60 / s[s.length >> 1], false); }
-    }
-    kick = Math.exp(-(t - lastBeat) * 6);
-    hat = 0;
-    for (let i = 0; i < 32; i++) spec[i] = freq[Math.floor(1 + i * i * .45)] / 255;
-  } else {
-    const period = 60 / bpm, ph = ((t - beatT0) / period) % 1;
-    kick = Math.exp(-ph * 6);
-    hat = Math.exp(-((ph + .5) % 1) * 12) * .35;
-    for (let i = 0; i < 32; i++) {
-      const low = Math.max(0, 1 - i / 12);
-      spec[i] = Math.min(1, low * kick * .9 + (.15 + .25 * Math.sin(t * 3 + i * 1.7) ** 2) * (1 - low * .5) + hat * (i > 18 ? .8 : .1));
-    }
+    if (bass > bassAvg * 1.3 && bass > .25 && t - lastOnset > .27) onset(t);
+  }
+  if (feeling || listening) kick = Math.max(kick * .8, Math.exp(-(t - lastOnset) * 7));
+  if (listening && analyser) for (let i = 0; i < 32; i++) spec[i] = freq[Math.floor(1 + i * i * .45)] / 255;
+  else for (let i = 0; i < 32; i++) {
+    const low = Math.max(0, 1 - i / 12);
+    spec[i] = Math.min(1, low * kick * .9 + (.15 + .25 * Math.sin(t * 3 + i * 1.7) ** 2) * (1 - low * .5) + hat * (i > 18 ? .8 : .1));
+  }
+  const dot = ((Math.floor(beats) % 4) + 4) % 4;
+  if (dot !== lastDot) {
+    lastDot = dot;
+    [...$('beatDots').children].forEach((d, i) => d.classList.toggle('hit', i === dot));
   }
   return { kick, hat };
 }
@@ -643,12 +741,21 @@ function bars(t, E) {
   }
 }
 
-// Crew: real dancers. Their clip moves at about CREW_BPM; speed it to match the tempo, and punch it on each kick.
-const CREW_BPM = 100;
+// Crew: real dancers. The loop is 6 beats long (3 big bounces) with a down-hit at 0.85 s.
+// Keep the video playing, and steer its speed so each down-hit lands on beats 1 and 3 of the clock.
+const CREW_LEN = 88 / 24, CREW_BEAT = CREW_LEN / 6, CREW_DOWN = 0.85;
 function crew(t, E, kick) {
   const v = $('crewVid');
-  const rate = Math.max(.5, Math.min(2, bpm / CREW_BPM));
-  if (Math.abs(v.playbackRate - rate) > .01) v.playbackRate = rate;
+  if (v.readyState >= 2 && !v.paused) {
+    const beats = (t - beatT0) / (60 / bpm);
+    const want = (((beats * CREW_BEAT + CREW_DOWN) % CREW_LEN) + CREW_LEN) % CREW_LEN;
+    let diff = want - v.currentTime;
+    if (diff > CREW_LEN / 2) diff -= CREW_LEN; if (diff < -CREW_LEN / 2) diff += CREW_LEN;
+    const base = (bpm / 60) * CREW_BEAT;
+    if (Math.abs(diff) > .35) v.currentTime = want;
+    const rate = Math.max(.4, Math.min(2.5, base * (1 + Math.max(-.3, Math.min(.3, diff * 1.8)))));
+    if (Math.abs(v.playbackRate - rate) > .005) v.playbackRate = rate;
+  }
   v.style.transform = `scale(${1 + kick * .035 * (.5 + E)})`;
   $('crew').style.setProperty('--crewB', (.85 + E * .9).toFixed(2));
   const base = H - 20;
@@ -795,7 +902,7 @@ function setActive(name) {
 function apply(p) {
   for (const [k, v] of Object.entries(p.v)) if (chars[k]) writeSetting(k, v);
   setActive(p.name); setColors(profileColors(p));
-  if (p.bpm && !listening) setBpm(p.bpm);
+  if (source === 'vibe' || source === 'tap') { source = tempos[p.name] ? 'tap' : 'vibe'; setBpm(tempos[p.name] || p.bpm || bpm); }
   tick(15); render();
   $('hint').textContent = p.feel ? p.name + ' · ' + p.feel.toLowerCase() : p.name;
 }
@@ -842,7 +949,7 @@ function resetDefaults() {
 // ---------- Start ----------
 buildControls();
 const startP = profiles().find(x => x.name === active) || BUILT_IN[0];
-setColors(profileColors(startP)); setBpm(startP.bpm || 90);
+setColors(profileColors(startP)); setBpm(tempos[startP.name] || startP.bpm || 90);
 setScene(scene, true);
 resize(); requestAnimationFrame(frame);
 $('heroBtn').onclick = connect;
@@ -853,6 +960,7 @@ $('here').textContent = location.href;
 $('cards').addEventListener('scroll', () => { $('swipeHint').style.opacity = 0; }, { once: true });
 if (!navigator.bluetooth) { $('unsupported').classList.remove('hidden'); $('connectHint')?.remove(); $('heroBtn').onclick = () => $('unsupported').scrollIntoView({ behavior: 'smooth' }); }
 if (!navigator.mediaDevices?.getUserMedia) $('micBtn').classList.add('hidden');
+if (!('DeviceMotionEvent' in window)) $('feelBtn').classList.add('hidden');
 </script>
 </body>
 </html>
