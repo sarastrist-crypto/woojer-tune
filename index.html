@@ -404,6 +404,7 @@
         </div>
       </details>
 
+      <button class="quiet" id="feelTestBtn" style="color:var(--c1);font-weight:600">Vibration test (20 s)</button>
       <button class="quiet" id="resetBtn">Restore Woojer defaults</button>
       <button class="quiet" id="disconnectBtn" >Disconnect</button>
     </div>
@@ -1303,6 +1304,38 @@ function apply(p) {
 
 // ---------- Sheet (save / delete) ----------
 function openSheet(html) { $('sheetBody').innerHTML = html; $('scrim').classList.add('show'); $('sheet').classList.add('show'); }
+// Vibration test: writes strength FULL / OFF in turns, straight to the Woojer (no sliders involved),
+// shows what the Woojer reports back, so we can tell "doesn't take changes" from "takes them but doesn't feel different".
+async function feelTest() {
+  const log = [];
+  const show = (big, sub) => openSheet(`<h3 style="margin:0 0 8px">Vibration test</h3>
+    <div style="font-size:44px;font-weight:800;text-align:center;margin:18px 0 6px">${big}</div>
+    <div style="text-align:center;color:var(--faint);margin-bottom:14px">${sub}</div>
+    <pre id="ftLog" style="white-space:pre-wrap;font-size:12px;background:rgba(255,255,255,.05);padding:10px;border-radius:12px;max-height:30vh;overflow:auto">${log.join('\n')}</pre>
+    <div class="row"><button class="btn-soft" id="ftCopy">Copy results</button><button class="btn-main" id="ftDone">Done</button></div>`);
+  const wire = () => { $('ftDone').onclick = closeSheet; $('ftCopy').onclick = () => { const t = log.join('\n'); navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => prompt('Copy this', t)); }; };
+  const c = chars.strength;
+  log.push('Device: ' + (device?.name || 'none') + (connected() ? ' (connected)' : ' (NOT connected)'));
+  if (!c || !connected()) { show('Not connected', 'Tap the orb to connect first.'); wire(); return; }
+  const rd = async () => { try { return decode('u8', await c.readValue()); } catch (e) { return 'read failed: ' + (e.message || e); } };
+  const start = await rd(); log.push('Strength before: ' + start);
+  const steps = [[100, 'FULL'], [0, 'OFF'], [100, 'FULL'], [0, 'OFF'], [100, 'FULL']];
+  for (let i = 0; i < steps.length; i++) {
+    const [v, label] = steps[i];
+    let res;
+    try { await c.writeValueWithResponse(new Uint8Array([v])); res = 'ok'; } catch (e) { res = 'FAILED: ' + (e.message || e); }
+    await new Promise(r => setTimeout(r, 250));
+    const got = await rd();
+    log.push(`${i + 1}. sent ${v} → write ${res}, Woojer says ${got}`);
+    show(label, `Step ${i + 1} of ${steps.length}. Music playing? You should feel it ${label === 'OFF' ? 'stop' : 'go strong'}.`); wire();
+    await new Promise(r => setTimeout(r, 3500));
+  }
+  const back = typeof start === 'number' ? start : 100;
+  try { await c.writeValueWithResponse(new Uint8Array([back])); } catch {}
+  values.strength = back; render();
+  log.push('Put strength back to ' + back);
+  show('Done', 'Did the vest go strong, stop, strong, stop, strong?'); wire();
+}
 function closeSheet() { $('scrim').classList.remove('show'); $('sheet').classList.remove('show'); }
 $('scrim').onclick = closeSheet;
 function askSave() {
@@ -1628,6 +1661,7 @@ setScene(scene, true);
 resize(); requestAnimationFrame(frame);
 $('heroBtn').onclick = connect;
 $('saveBtn').onclick = askSave;
+$('feelTestBtn').onclick = feelTest;
 $('resetBtn').onclick = resetDefaults;
 $('disconnectBtn').onclick = () => connected() && device.gatt.disconnect();
 $('here').textContent = location.href;
