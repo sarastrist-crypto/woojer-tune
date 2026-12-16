@@ -100,6 +100,12 @@
   .scenes button { flex: 1; height: 36px; border-radius: 99px; font-size: 13px; font-weight: 650; color: var(--muted);
     transition: color .2s, background .3s; }
   .scenes button.on { color: #fff; background: linear-gradient(120deg, var(--c1), var(--c2)); box-shadow: 0 4px 18px -6px var(--c1); }
+  .dancers { display: none; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -2px 0 10px; }
+  .dancers::-webkit-scrollbar { display: none; }
+  .stage.crew-on ~ .dancers { display: flex; }
+  .dancers button { flex: 0 0 auto; height: 32px; padding: 0 14px; border-radius: 99px; font-size: 13px; font-weight: 650;
+    color: var(--muted); border: 1px solid var(--hair); background: rgba(255,255,255,.04); transition: color .2s, border-color .3s; }
+  .dancers button.on { color: #fff; border-color: var(--c1); box-shadow: inset 0 0 0 1px var(--c1); }
   .rhythm { display: flex; gap: 8px; }
   .rhythm button { flex: 1; height: 44px; border-radius: 14px; background: var(--surface); border: 1px solid var(--hair);
     font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
@@ -270,6 +276,7 @@
       <button data-s="aura">Aura</button><button data-s="voice">Voice</button>
       <button data-s="dance">Dancers</button><button data-s="bars">Bars</button><button data-s="crew">Crew</button>
     </div>
+    <div class="dancers" id="dancers"></div>
     <div class="rhythm">
       <button class="nudge" id="earlier" aria-label="Move beat earlier">‹<small>Earlier</small></button>
       <button id="tapBtn"><span class="led" id="tapLed"></span><span id="tapText">Tap 4× on the beat</span></button>
@@ -743,17 +750,36 @@ function bars(t, E) {
 
 // Crew: a filmed dancer, stored as one image of frames (no video player, so nothing can stall).
 // Which frame shows is worked out from the beat clock every frame, so the moves land on the beat.
-const CREW = { src: 'dancer.jpg', cols: 0, rows: 0, frames: 0, fps: 0, beats: 0, down: 0 }; // filled by dancer.json
-let crewImg = null, crewSrc = null, crewPh = null, crewLast = 0, crewRate = 1;
-function loadCrew() {
-  if (crewImg) return;
-  crewImg = new Image();
-  crewImg.onload = () => {
-    // Decode once and keep it decoded, so iPhone doesn't re-decode the big image every frame.
-    (window.createImageBitmap ? createImageBitmap(crewImg).then(b => crewSrc = b) : Promise.reject()).catch(() => crewSrc = crewImg);
-  };
-  fetch('dancer.json').then(r => r.json()).then(c => { Object.assign(CREW, c); crewImg.src = CREW.src; });
+const DANCERS = [
+  { id: 'street', name: 'Street' }, { id: 'roo', name: 'Roo' },
+  { id: 'dad', name: 'Dad' }, { id: 'chicken', name: 'Chicken' },
+];
+const CREW = { frames: 0 };
+let crewImg = null, crewSrc = null, crewPh = null, crewLast = 0, crewRate = 1, crewId = null;
+let dancerId = localStorage.getItem('woojerDancer') || 'street';
+function loadCrew(id = dancerId) {
+  if (crewId === id) return;
+  crewId = id; crewSrc = null;
+  const img = new Image(); crewImg = img;
+  fetch(`dancer-${id}.json`).then(r => r.json()).then(c => {
+    if (crewId !== id) return;
+    img.onload = () => {
+      // Decode once and keep it decoded, so iPhone doesn't re-decode the big image every frame.
+      const done = b => { if (crewId === id) { Object.assign(CREW, c); crewSrc = b; } };
+      (window.createImageBitmap ? createImageBitmap(img) : Promise.reject()).then(done, () => done(img));
+    };
+    img.src = c.src;
+  }).catch(() => toast('Couldn’t load that dancer'));
 }
+function renderDancers() {
+  $('dancers').innerHTML = DANCERS.map(d => `<button data-d="${d.id}" class="${d.id === dancerId ? 'on' : ''}">${d.name}</button>`).join('');
+  for (const b of $('dancers').children) b.onclick = () => {
+    dancerId = b.dataset.d; localStorage.setItem('woojerDancer', dancerId);
+    for (const x of $('dancers').children) x.classList.toggle('on', x === b);
+    tick(6); loadCrew();
+  };
+}
+renderDancers();
 function crew(t, E, kick) {
   const cv = $('crewCv'), v = cv;
   if (crewSrc && CREW.frames) {
