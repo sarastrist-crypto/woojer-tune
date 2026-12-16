@@ -196,7 +196,7 @@
   details.lab .panel { margin-top: 12px; }
   .lab-note { font-size: 13px; color: var(--muted); padding: 14px 0 4px; }
   .quiet { display: block; width: 100%; text-align: center; color: var(--muted); font-size: 14px; padding: 14px 0; }
-  #resetBtn { margin-top: 12px; }
+  #checkBtn { margin-top: 12px; }
   .quiet:active { color: var(--text); }
 
   /* ---------- Unsupported browser ---------- */
@@ -409,6 +409,7 @@
         </div>
       </details>
 
+      <button class="quiet" id="checkBtn">Run a connection check</button>
       <button class="quiet" id="resetBtn">Restore Woojer defaults</button>
       <button class="quiet" id="disconnectBtn" >Disconnect</button>
     </div>
@@ -547,7 +548,9 @@ function encode(fmt, v) {
 
 // One Bluetooth request at a time; the strap can't take overlapping ones.
 let queue = Promise.resolve();
-const enqueue = fn => (queue = queue.then(fn, fn));
+// Every Bluetooth step gets a time limit, so one call that never answers can't freeze all later changes.
+const within = (p, ms = 1500) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
+const enqueue = fn => (queue = queue.then(() => within(fn(), 4000)).catch(() => {}));
 const timers = {};
 function writeSetting(key, v) {
   values[key] = v;
@@ -557,17 +560,21 @@ function writeSetting(key, v) {
     if (!c || !connected()) return;
     try {
       const data = encode(S[key].fmt, values[key]);
-      const send = () => c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data);
+      const send = async () => {
+        if (writeMode === 'noresp' && c.writeValueWithoutResponse) return within(c.writeValueWithoutResponse(data));
+        try { await within(c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data)); }
+        catch (e) { if (!c.writeValueWithoutResponse) throw e; await within(c.writeValueWithoutResponse(data)); writeMode = 'noresp'; }
+      };
       await send();
       // Read it back. The Woojer can take a moment, so check, wait, and resend before warning.
       for (const wait of [150, 400, 900]) {
         await new Promise(r => setTimeout(r, wait));
-        let got; try { got = decode(S[key].fmt, await c.readValue()); } catch { break; }
+        let got; try { got = decode(S[key].fmt, await within(c.readValue(), 1000)); } catch { break; }
         if (values[key] !== decode(S[key].fmt, new DataView(data.buffer))) return;        // a newer change is coming
         if (Math.abs(got - values[key]) <= (S[key].step || 1)) { writeSetting.warned = false; return; }
         await send();
       }
-      if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer isn’t taking changes. Tap Disconnect below, then connect again.', 5000); }
+      if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer isn’t taking changes. Scroll down and tap “Run a connection check”.', 5000); }
     } catch (e) { toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
   }), 110);
 }
@@ -1656,6 +1663,43 @@ function showWelcome() {
   $('wGo').onclick = () => { localStorage.setItem('woojerWelcomed', '1'); closeSheet(); };
 }
 $('helpBtn').onclick = showWelcome;
+
+// ---------- Connection check ----------
+async function connectionCheck() {
+  const lines = [], add = (ok, t) => { lines.push([ok, t]); paint(); };
+  const paint = () => { const b = $('ccBody'); if (b) b.innerHTML = lines.map(([ok, t]) => `<div class="wstep"><span class="n" style="${ok === false ? 'background:#ef4444' : ok === null ? 'background:#555' : ''}">${ok === false ? '✕' : ok === null ? '·' : '✓'}</span><div><span>${esc(t)}</span></div></div>`).join(''); };
+  openSheet(`<h3>Connection check</h3><p>Takes about 5 seconds. Strength dips for a moment, then goes back.</p><div id="ccBody"></div>
+    <div class="row"><button class="btn-soft" id="ccCopy">Copy results</button><button class="btn-main" id="ccDone">Done</button></div>`);
+  $('ccDone').onclick = closeSheet;
+  $('ccCopy').onclick = () => { const t = lines.map(([ok, x]) => (ok === false ? 'FAIL ' : ok === null ? '     ' : 'OK   ') + x).join('\n'); navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => prompt('Copy this', t)); };
+  add(null, `Browser: ${/Bluefy/i.test(navigator.userAgent) ? 'Bluefy' : navigator.userAgent.slice(0, 60)}`);
+  if (!device) { add(false, 'No Woojer chosen yet. Tap the orb to connect first.'); return; }
+  add(!!device.gatt?.connected, `Device ${device.name || '(no name)'}: ${device.gatt?.connected ? 'connected' : 'NOT connected'}`);
+  if (!device.gatt?.connected) return;
+  const found = Object.keys(chars);
+  add(found.length > 0, `Settings found: ${found.length ? found.join(', ') : 'none'}`);
+  const c = chars.strength; if (!c) return;
+  const p = c.properties || {};
+  add(null, `Strength can: ${['read', 'write', 'writeWithoutResponse', 'notify'].filter(k => p[k]).join(', ') || 'unknown'}`);
+  let start;
+  try { start = decode('u8', await within(c.readValue())); add(true, `Read strength: ${start}`); }
+  catch (e) { add(false, `Read strength failed: ${e.message || e}`); return; }
+  const test = start >= 60 ? start - 40 : start + 40, data = encode('u8', test);
+  const tryWrite = async (label, fn) => {
+    try { await within(fn()); } catch (e) { add(false, `${label}: ${e.message || e}`); return false; }
+    await new Promise(r => setTimeout(r, 400));
+    try { const v = decode('u8', await within(c.readValue())); add(v === test, `${label}: sent ${test}, Woojer now says ${v}`); return v === test; }
+    catch (e) { add(false, `${label}: read after write failed: ${e.message || e}`); return false; }
+  };
+  let ok = c.writeValueWithResponse && await tryWrite('Write with response', () => c.writeValueWithResponse(data));
+  if (!ok && c.writeValueWithoutResponse) { ok = await tryWrite('Write without response', () => c.writeValueWithoutResponse(data)); if (ok) writeMode = 'noresp'; }
+  if (!ok && c.writeValue) ok = await tryWrite('Plain write', () => c.writeValue(data));
+  if (ok && !c.writeValueWithResponse) add(null, 'Note: this browser only has plain write');
+  writeSetting('strength', start); render(); add(true, `Putting strength back to ${start}`);
+  add(ok ? true : false, ok ? 'Your Woojer takes changes from this phone.' : 'Your Woojer is not taking changes from this phone.');
+}
+let writeMode = 'resp';
+$('checkBtn').onclick = connectionCheck;
 
 // ---------- Start ----------
 buildControls();
