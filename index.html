@@ -553,7 +553,14 @@ function writeSetting(key, v) {
     try {
       const data = encode(S[key].fmt, values[key]);
       await (c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data));
-    } catch (e) { toast('Couldn’t set ' + S[key].name.toLowerCase()); }
+      // Read it back, so a change the Woojer quietly ignores doesn't go unnoticed.
+      try {
+        const got = decode(S[key].fmt, await c.readValue()), want = values[key];
+        if (Math.abs(got - want) > (S[key].step || 1)) {
+          if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer didn’t take that change. Is another app connected to it?', 4000); }
+        } else writeSetting.warned = false;
+      } catch {}
+    } catch (e) { toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
   }), 110);
 }
 
