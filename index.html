@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -197,7 +196,7 @@
   details.lab .panel { margin-top: 12px; }
   .lab-note { font-size: 13px; color: var(--muted); padding: 14px 0 4px; }
   .quiet { display: block; width: 100%; text-align: center; color: var(--muted); font-size: 14px; padding: 14px 0; }
-  #checkBtn { margin-top: 12px; }
+  #resetBtn { margin-top: 12px; }
   .quiet:active { color: var(--text); }
 
   /* ---------- Unsupported browser ---------- */
@@ -235,7 +234,6 @@
     background: rgba(29,25,56,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--hair); padding: 10px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); }
-  .toast { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
 
   /* ---------- Tabs ---------- */
   .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -323,11 +321,6 @@
   .wstep b { display: block; }
   .wstep span { color: var(--muted); font-size: 13.5px; }
   .fine { font-size: 11.5px; color: var(--faint); margin: 14px 0 16px; line-height: 1.5; }
-  .bpm-tag.guess { color: rgba(255,255,255,.45); }
-  .rhythm button.nudge-me { border-color: transparent;
-    background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, var(--c1), var(--c2)) border-box;
-    animation: nudgeGlow 2.4s ease-in-out infinite; }
-  @keyframes nudgeGlow { 50% { box-shadow: 0 0 22px -6px var(--c1); } }
 </style>
 </head>
 <body>
@@ -383,7 +376,7 @@
       <button class="nudge" id="later" aria-label="Move beat later">›<small>Later</small></button>
     </div>
     <div class="rhythm">
-      <button id="feelBtn"><span class="led" id="feelLed"></span><span id="feelText">Feel your Woojer</span></button>
+      <button id="feelBtn"><span class="led" id="feelLed"></span><span id="feelText">Feel the strap</span></button>
       <button id="micBtn"><span class="led" id="micLed"></span><span id="micText">Listen</span></button>
     </div>
     <div class="hero-hint" id="hint">Turn your Woojer on and keep it close.</div>
@@ -411,10 +404,8 @@
         </div>
       </details>
 
-      <button class="quiet" id="checkBtn">Run a connection check</button>
       <button class="quiet" id="resetBtn">Restore Woojer defaults</button>
-      <button class="quiet" id="disconnectBtn">Disconnect</button>
-      <div style="text-align:center;font-size:11px;color:var(--faint);padding:4px 0 8px" id="buildTag"></div>
+      <button class="quiet" id="disconnectBtn" >Disconnect</button>
     </div>
     </section>
 
@@ -506,7 +497,7 @@ const $ = id => document.getElementById(id);
 const mine = () => JSON.parse(localStorage.getItem('woojerProfiles') || '[]');
 const saveMine = l => localStorage.setItem('woojerProfiles', JSON.stringify(l));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tick = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const tick = (ms = 8) => navigator.vibrate && navigator.vibrate(ms);
 const connected = () => !!device?.gatt.connected;
 
 function toast(msg, ms = 1800) {
@@ -551,59 +542,26 @@ function encode(fmt, v) {
 
 // One Bluetooth request at a time; the strap can't take overlapping ones.
 let queue = Promise.resolve();
-// Every Bluetooth step gets a time limit, so one call that never answers can't freeze all later changes.
-const within = (p, ms = 1500) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
-// Each job limits its own steps (see sendSetting), so jobs never overlap and none can block the line for good.
-const enqueue = fn => (queue = queue.then(fn).catch(() => {}));
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const BUILD = 'Dec 16 · 5';
-let writeMode = 'resp';
+const enqueue = fn => (queue = queue.then(fn, fn));
 const timers = {};
-const userSetAt = {}, subTimers = {};
-// Shows, under the setting's name, what the Woojer actually did with your change.
-function writeStatus(key, text, bad) {
-  const el = $('sub_' + key); if (!el) return;
-  el.textContent = text; el.style.color = bad ? '#f87171' : 'var(--c1)';
-  clearTimeout(subTimers[key]);
-  subTimers[key] = setTimeout(() => { el.textContent = S[key].sub; el.style.color = ''; }, bad ? 8000 : 2500);
-}
-const fmtPlain = (k, v) => k === 'boost' || k === 'expA' ? (v > 0 ? '+' : '') + v : k === 'strength' || k === 'level' ? v + '%' : String(v);
 function writeSetting(key, v) {
-  values[key] = v; userSetAt[key] = performance.now() / 1000;
-  // Say so straight away, before any Bluetooth happens, so a change never looks ignored.
-  if (chars[key]) writeStatus(key, `Sending ${fmtPlain(key, v)}…`);
+  values[key] = v;
   clearTimeout(timers[key]);
-  timers[key] = setTimeout(() => enqueue(() => sendSetting(key)), 110);
-}
-// Same plain steps as the connection check: write, short wait, read back. Up to 3 tries.
-async function sendSetting(key) {
-  const c = chars[key];
-  if (!c || !connected()) { writeStatus(key, c ? '✕ Not connected' : '✕ This Woojer doesn’t have this setting', true); return; }
-  const want = values[key];
-  try {
-    const data = encode(S[key].fmt, want);
-    const noResp = () => within(c.writeValueWithoutResponse(data));
-    const send = async () => {
-      if (writeMode === 'noresp' && c.writeValueWithoutResponse) return noResp();
-      try { await within(c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data)); }
-      catch (e) { if (!c.writeValueWithoutResponse) throw e; await noResp(); }   // one-off fallback; only the connection check switches style for good
-    };
-    for (const wait of [150, 400, 900]) {
-      await send();
-      await sleep(wait);
-      if (values[key] !== want) return;                                          // a newer change is coming
-      let got = null; try { got = decode(S[key].fmt, await within(c.readValue(), 1500)); } catch {}
-      if (values[key] !== want) return;
-      if (got == null) { writeStatus(key, `Sent ${fmtPlain(key, want)} (couldn’t read it back)`); return; }
-      if (Math.abs(got - want) <= (S[key].step || 1)) { writeSetting.warned = false; writeStatus(key, `✓ Woojer set to ${fmtPlain(key, got)}`); return; }
-      writeStatus(key, `Sent ${fmtPlain(key, want)}, Woojer still at ${fmtPlain(key, got)}. Retrying…`, true);
-    }
-    writeStatus(key, `✕ Woojer kept ${S[key].name.toLowerCase()} at its old value`, true);
-    if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer isn’t taking changes. Scroll down and tap “Run a connection check”.', 5000); }
-  } catch (e) {
-    if (values[key] !== want) return;
-    writeStatus(key, `✕ ${e?.message || 'No answer from your Woojer'}`, true); toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000);
-  }
+  timers[key] = setTimeout(() => enqueue(async () => {
+    const c = chars[key];
+    if (!c || !connected()) return;
+    try {
+      const data = encode(S[key].fmt, values[key]);
+      await (c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data));
+      // Read it back, so a change the Woojer quietly ignores doesn't go unnoticed.
+      try {
+        const got = decode(S[key].fmt, await c.readValue()), want = values[key];
+        if (Math.abs(got - want) > (S[key].step || 1)) {
+          if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer didn’t take that change. Is another app connected to it?', 4000); }
+        } else writeSetting.warned = false;
+      } catch {}
+    } catch (e) { toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
+  }), 110);
 }
 
 // ---------- Bluetooth ----------
@@ -630,11 +588,7 @@ async function connect() {
       if (c?.properties.notify) {
         try {
           await c.startNotifications();
-          c.addEventListener('characteristicvaluechanged', e => {
-            // Ignore the Woojer's own reports while you're changing this setting, or they'd undo your change.
-            if (nowS() - (userSetAt[k] || 0) < 2) return;
-            values[k] = decode(S[k].fmt, e.target.value); render();
-          });
+          c.addEventListener('characteristicvaluechanged', e => { values[k] = decode(S[k].fmt, e.target.value); render(); });
         } catch {}
       }
     }
@@ -670,7 +624,6 @@ function onConnected() {
   if (p) { setColors(profileColors(p)); setBpm(tempos[p.name] || p.bpm || bpm, false); }
   render(); renderCards();
   if (autoVibe) { autoLast = null; autoTick(); }
-  showTempo();
 }
 function idle(text = 'Tap to connect', hint = 'Turn your Woojer on and keep it close.') {
   setPill('Not connected'); setBattery(null);
@@ -691,10 +644,7 @@ const nowS = () => performance.now() / 1000;
 const tempos = JSON.parse(localStorage.getItem('woojerTempos') || '{}');
 function showTempo() {
   const label = { vibe: '', tap: 'Tapped · ', feel: 'Feeling · ', mic: 'Listening · ', pulse: 'Pulse · ', party: 'Party · ' }[source] ?? '';
-  const guess = source === 'vibe';
-  $('bpmTag').textContent = guess ? `≈${Math.round(bpm)} BPM · not synced` : label + Math.round(bpm) + ' BPM' + (source !== 'tap' && locked >= 4 ? ' · locked' : '');
-  $('bpmTag').classList.toggle('guess', guess);
-  $('tapBtn').classList.toggle('nudge-me', guess && connected());
+  $('bpmTag').textContent = label + Math.round(bpm) + ' BPM' + (source !== 'vibe' && source !== 'tap' && locked >= 4 ? ' · locked' : '');
 }
 function setBpm(v, resetPhase = true) {
   bpm = Math.max(50, Math.min(180, v));
@@ -740,58 +690,34 @@ function onset(t, strength = 1) {
   onsets.push(t); onsets = onsets.filter(x => t - x < 8);
   lastOnset = t;
   if (onsets.length >= 5) {
-    // 1. Rough tempo: the beat length that lines up the most pairs of kicks (tolerates missed and stray kicks).
-    let best = bpm, bestSc = -1;
-    for (let b = 60; b <= 180; b += .5) {
-      const P = 60 / b; let sc = 0;
-      for (let i = 0; i < onsets.length; i++) for (let j = i + 1; j < onsets.length; j++) {
-        const d = (onsets[j] - onsets[i]) / P, k = Math.round(d), r = d - k;
-        if (k >= 1 && k <= 8) sc += Math.exp(-r * r / .0072) / Math.sqrt(k);
-      }
-      if (b < 70 || b > 150) sc *= .85;
-      if (sc > bestSc) { bestSc = sc; best = b; }
-    }
-    // 2. Exact tempo and beat position: a straight-line fit through the kicks that land on that grid.
-    const P0 = 60 / best, ref = onsets[onsets.length - 1];
-    const pts = onsets.map(o => { const k = Math.round((o - ref) / P0); return [k, o, (o - ref) / P0 - k]; }).filter(x => Math.abs(x[2]) < .15);
-    if (pts.length >= 4) {
-      const n = pts.length, mk = pts.reduce((q, x) => q + x[0], 0) / n, mt = pts.reduce((q, x) => q + x[1], 0) / n;
-      let sxy = 0, sxx = 0; for (const [k, o] of pts) { sxy += (k - mk) * (o - mt); sxx += (k - mk) ** 2; }
-      const P = sxx ? sxy / sxx : P0, T = mt - P * mk;                 // T = time of the beat at the newest kick
-      if (P > .33 && P < 1) {
-        const k = locked < 3 ? 1 : .5;
-        bpm += (60 / P - bpm) * k;
-        const cur = beatT0 + Math.round((T - beatT0) / (60 / bpm)) * (60 / bpm);
-        beatT0 = cur + (T - cur) * k;
-        locked = pts.length >= onsets.length * .6 ? Math.min(8, locked + 1) : Math.max(0, locked - 1);
-      }
-    }
-  } else {
-    const P = 60 / bpm, err = t - (beatT0 + Math.round((t - beatT0) / P) * P);
-    if (Math.abs(err) < P * .3) { beatT0 += err * .6; locked = Math.min(8, locked + 1); } else { beatT0 = t; locked = 0; }
+    const ioi = onsets.slice(1).map((x, i) => x - onsets[i]).map(d => { while (d < .4) d *= 2; while (d > .86) d /= 2; return d; }).sort((a, b) => a - b);
+    const med = ioi[ioi.length >> 1], est = 60 / med;
+    if (Math.abs(est - bpm) > 4) { setBpm(est, false); locked = 0; }    // clearly a different tempo: jump to it
   }
+  const P = 60 / bpm, k = Math.round((t - beatT0) / P), err = t - (beatT0 + k * P);
+  if (Math.abs(err) < P * .3) {
+    beatT0 += err * (locked < 3 ? .6 : .35);                           // phase follows the kicks
+    bpm = Math.max(50, Math.min(180, bpm * (1 - (err / P) * .08)));     // kicks early = speed up, late = slow down
+    locked = Math.min(8, locked + 1);
+  } else if (locked < 3) { beatT0 = t; locked = 0; }                   // not locked yet: this kick is beat 1
+  else locked = Math.max(0, locked - 1);
   showTempo();
 }
 
 // Feel: the phone's motion sensor, resting on or against the strap.
-let feelKicks = 0, feeling = false, mLp = null, mEnv = 0, mAvg = .02, lastMotion = 0;
+let feeling = false, mLp = null, mEnv = 0, mAvg = .02, lastMotion = 0;
 function onMotion(e) {
   const a = e.acceleration?.x != null ? e.acceleration : e.accelerationIncludingGravity;
   if (!a || a.x == null) return;
-  lastMotion = e._t ?? nowS();
+  lastMotion = nowS();
   const m = Math.hypot(a.x, a.y, a.z);
   mLp = mLp == null ? m : mLp * .9 + m * .1;
   const en = Math.abs(m - mLp);
-  // Kick = the shaking jumps up fast, well above its recent level (works through a steady bass line too).
-  const prev = mEnv;
-  mEnv = Math.max(en, mEnv * .72);
-  mAvg = mAvg * .98 + mEnv * .02;
+  mEnv = Math.max(en, mEnv * .8);
+  mAvg = mAvg * .985 + mEnv * .015;
   const t = lastMotion;
   $('feelLed').style.transform = `scale(${1 + Math.min(.8, mEnv / (mAvg * 3 + 1e-4))})`;
-  if (mEnv > mAvg * 1.55 && mEnv - prev > mAvg * .35 && mEnv > .02 && t - lastOnset > .27) {
-    onset(t, mEnv / (mAvg + 1e-4)); feelKicks++;
-    $('feelText').textContent = locked >= 4 ? 'Locked to the beat' : `Feeling · ${feelKicks} kicks`;
-  }
+  if (mEnv > mAvg * 1.9 && mEnv > .04 && t - lastOnset > .27) onset(t, mEnv / (mAvg + 1e-4));
 }
 $('feelBtn').onclick = async () => {
   if (feeling) { stopFeel(); return; }
@@ -799,9 +725,9 @@ $('feelBtn').onclick = async () => {
     if (typeof DeviceMotionEvent?.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') throw 0;
     stopMic(); stopPulse(); leaveParty(true);
     addEventListener('devicemotion', onMotion);
-    feeling = true; source = 'feel'; locked = 0; onsets = []; feelKicks = 0;
+    feeling = true; source = 'feel'; locked = 0; onsets = [];
     $('feelBtn').classList.add('on'); $('feelText').textContent = 'Feeling';
-    flashHint('Lay your phone flat on your Woojer, or slip it into a chest pocket');
+    flashHint('Rest your phone on the strap');
     showTempo();
     setTimeout(() => { if (feeling && nowS() - lastMotion > 1.5) { stopFeel(); toast('This browser can’t read the motion sensor', 3000); } }, 2000);
   } catch { toast('Motion sensor not allowed', 2600); }
@@ -809,8 +735,8 @@ $('feelBtn').onclick = async () => {
 function stopFeel() {
   if (!feeling) return;
   removeEventListener('devicemotion', onMotion);
-  feeling = false; source = taps.length >= 4 || tempos[active] ? 'tap' : 'vibe'; locked = 0;
-  $('feelBtn').classList.remove('on'); $('feelText').textContent = 'Feel your Woojer'; $('feelLed').style.transform = '';
+  feeling = false; source = taps.length >= 4 ? 'tap' : 'vibe'; locked = 0;
+  $('feelBtn').classList.remove('on'); $('feelText').textContent = 'Feel the strap'; $('feelLed').style.transform = '';
   rememberTempo(); showTempo();
 }
 
@@ -1280,7 +1206,7 @@ function placePuck() {
 function ctlHTML(k) {
   const s = S[k];
   return `<div class="ctl">
-    <div class="ctl-head"><div><div class="ctl-name">${s.name}</div><div class="ctl-sub" id="sub_${k}">${s.sub}</div></div>
+    <div class="ctl-head"><div><div class="ctl-name">${s.name}</div><div class="ctl-sub">${s.sub}</div></div>
       <div class="ctl-val" id="v_${k}">—</div></div>
     <input type="range" id="r_${k}" class="${s.center ? 'center' : ''}" min="${s.min}" max="${s.max}" step="${s.step}" aria-label="${s.name}">
     <div class="ends"><span>${s.ends[0]}</span><span>${s.ends[1]}</span></div></div>`;
@@ -1291,17 +1217,13 @@ function buildControls() {
   for (const k of [...MAIN, ...LAB]) {
     const r = $('r_' + k);
     let last = null;
-    const changed = () => {
+    r.addEventListener('input', () => {
       const v = Math.round(+r.value);
-      if (!Number.isFinite(v)) return;
-      if (v === last && values[k] === v) return;        // 'change' after 'input' with nothing new
-      writeSetting(k, v);                               // first, so nothing below can stop the change going out
       if (v !== last) { tick(); last = v; }
+      writeSetting(k, v);
       if (MAIN.includes(k)) setActive(null);
       render();
-    };
-    r.addEventListener('input', changed);
-    r.addEventListener('change', changed);              // some touch browsers only report the final position
+    });
   }
 }
 function fmtVal(k, v) {
@@ -1376,7 +1298,7 @@ function apply(p) {
   setActive(p.name); setColors(profileColors(p));
   if (source === 'vibe' || source === 'tap') { source = tempos[p.name] ? 'tap' : 'vibe'; setBpm(tempos[p.name] || p.bpm || bpm); }
   tick(15); render();
-  $('hint').textContent = (p.feel ? p.name + ' · ' + p.feel.toLowerCase() : p.name) + (source === 'vibe' && connected() ? '. Tap 4× on the kick to sync it to your song.' : '');
+  $('hint').textContent = p.feel ? p.name + ' · ' + p.feel.toLowerCase() : p.name;
 }
 
 // ---------- Sheet (save / delete) ----------
@@ -1451,9 +1373,8 @@ function triggerDrop(t = nowS()) {
     if (chars.boost) writeSetting('boost', Math.min(10, (punchBack.boost ?? 0) + 4));
     clearTimeout(punchTimer);
     punchTimer = setTimeout(() => {
-      // Put things back, unless you moved a slider during the punch.
-      if (punchBack.strength != null && values.strength === 100) writeSetting('strength', punchBack.strength);
-      if (chars.boost && punchBack.boost != null && values.boost === Math.min(10, (punchBack.boost ?? 0) + 4)) writeSetting('boost', punchBack.boost);
+      if (punchBack.strength != null) writeSetting('strength', punchBack.strength);
+      if (chars.boost && punchBack.boost != null) writeSetting('boost', punchBack.boost);
       punchBack = null; render();
     }, 1600);
   }
@@ -1691,51 +1612,13 @@ function showWelcome() {
     <p>Fine control for your Woojer strap, by genre, on the beat.</p>
     <div class="wstep"><span class="n">1</span><div><b>Open it in the right browser</b><span>iPhone: Bluefy (free on the App Store). Android: Chrome.</span></div></div>
     <div class="wstep"><span class="n">2</span><div><b>Connect</b><span>Turn your strap or vest on, keep it close, tap the glowing orb.</span></div></div>
-    <div class="wstep"><span class="n">3</span><div><b>Pick a vibe and lock the beat</b><span>Tap 4× on the kick, or Feel your Woojer with your phone resting on it. Try Crew for dancers.</span></div></div>
+    <div class="wstep"><span class="n">3</span><div><b>Pick a vibe and lock the beat</b><span>Tap 4× on the kick, or Feel the strap with your phone resting on it. Try Crew for dancers.</span></div></div>
     <div class="wstep"><span class="n">4</span><div><b>Pulse and Together</b><span>Rhythms with no music, parties on one beat, and vibes you can send to friends.</span></div></div>
     <p class="fine">Works with Woojer Strap 3, Strap 4 and Vest 4. Made by fans, not by Woojer. “Restore Woojer defaults” puts your Woojer back the way it shipped.</p>
     <button class="playbig" id="wGo">Let’s go</button></div>`);
   $('wGo').onclick = () => { localStorage.setItem('woojerWelcomed', '1'); closeSheet(); };
 }
 $('helpBtn').onclick = showWelcome;
-
-// ---------- Connection check ----------
-async function connectionCheck() {
-  const lines = [], add = (ok, t) => { lines.push([ok, t]); paint(); };
-  const paint = () => { const b = $('ccBody'); if (b) b.innerHTML = lines.map(([ok, t]) => `<div class="wstep"><span class="n" style="${ok === false ? 'background:#ef4444' : ok === null ? 'background:#555' : ''}">${ok === false ? '✕' : ok === null ? '·' : '✓'}</span><div><span>${esc(t)}</span></div></div>`).join(''); };
-  openSheet(`<h3>Connection check</h3><p>Takes about 5 seconds. Strength dips for a moment, then goes back.</p><div id="ccBody"></div>
-    <div class="row"><button class="btn-soft" id="ccCopy">Copy results</button><button class="btn-main" id="ccDone">Done</button></div>`);
-  $('ccDone').onclick = closeSheet;
-  $('ccCopy').onclick = () => { const t = lines.map(([ok, x]) => (ok === false ? 'FAIL ' : ok === null ? '     ' : 'OK   ') + x).join('\n'); navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => prompt('Copy this', t)); };
-  add(null, `App version: ${BUILD}`);
-  add(null, `Browser: ${/Bluefy/i.test(navigator.userAgent) ? 'Bluefy' : navigator.userAgent.slice(0, 60)}`);
-  if (!device) { add(false, 'No Woojer chosen yet. Tap the orb to connect first.'); return; }
-  add(!!device.gatt?.connected, `Device ${device.name || '(no name)'}: ${device.gatt?.connected ? 'connected' : 'NOT connected'}`);
-  if (!device.gatt?.connected) return;
-  const found = Object.keys(chars);
-  add(found.length > 0, `Settings found: ${found.length ? found.join(', ') : 'none'}`);
-  const c = chars.strength; if (!c) return;
-  const p = c.properties || {};
-  add(null, `Strength can: ${['read', 'write', 'writeWithoutResponse', 'notify'].filter(k => p[k]).join(', ') || 'unknown'}`);
-  let start;
-  try { start = decode('u8', await within(c.readValue())); add(true, `Read strength: ${start}`); }
-  catch (e) { add(false, `Read strength failed: ${e.message || e}`); return; }
-  const test = start >= 60 ? start - 40 : start + 40, data = encode('u8', test);
-  const tryWrite = async (label, fn) => {
-    try { await within(fn()); } catch (e) { add(false, `${label}: ${e.message || e}`); return false; }
-    await new Promise(r => setTimeout(r, 400));
-    try { const v = decode('u8', await within(c.readValue())); add(v === test, `${label}: sent ${test}, Woojer now says ${v}`); return v === test; }
-    catch (e) { add(false, `${label}: read after write failed: ${e.message || e}`); return false; }
-  };
-  let ok = c.writeValueWithResponse && await tryWrite('Write with response', () => c.writeValueWithResponse(data));
-  if (!ok && c.writeValueWithoutResponse) { ok = await tryWrite('Write without response', () => c.writeValueWithoutResponse(data)); if (ok) writeMode = 'noresp'; }
-  if (!ok && c.writeValue) ok = await tryWrite('Plain write', () => c.writeValue(data));
-  if (ok && !c.writeValueWithResponse) add(null, 'Note: this browser only has plain write');
-  writeSetting('strength', start); render(); add(true, `Putting strength back to ${start}`);
-  add(ok ? true : false, ok ? 'Your Woojer takes changes from this phone.' : 'Your Woojer is not taking changes from this phone.');
-}
-$('checkBtn').onclick = connectionCheck;
-$('buildTag').textContent = 'Version ' + BUILD;
 
 // ---------- Start ----------
 buildControls();
