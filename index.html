@@ -96,11 +96,11 @@
 
   /* ---------- Scene + rhythm controls ---------- */
   .scenes { display: flex; gap: 6px; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.05);
-    border: 1px solid var(--hair); margin: 6px 0 10px; }
+    border: 1px solid var(--hair); margin: 8px 0 12px; }
   .scenes button { flex: 1; height: 36px; border-radius: 99px; font-size: 13px; font-weight: 650; color: var(--muted);
     transition: color .2s, background .3s; }
   .scenes button.on { color: #fff; background: linear-gradient(120deg, var(--c1), var(--c2)); box-shadow: 0 4px 18px -6px var(--c1); }
-  .dancers { display: none; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -2px 0 10px; }
+  .dancers { display: none; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; padding: 0 2px; }
   .dancers::-webkit-scrollbar { display: none; }
   .stage.crew-on ~ .dancers { display: flex; }
   .dancers button { flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 99px; font-size: 13px; font-weight: 650;
@@ -121,7 +121,7 @@
   .beatdots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background .05s, transform .05s; }
   .beatdots i.hit { background: #fff; transform: scale(1.5); box-shadow: 0 0 8px var(--c1); }
   .rhythm button.on .led { background: var(--c1); box-shadow: 0 0 10px var(--c1); }
-  .hero-hint { text-align: center; color: var(--muted); font-size: 13.5px; min-height: 20px; margin: 10px 0 4px; }
+  .hero-hint { text-align: center; color: var(--muted); font-size: 13.5px; min-height: 20px; margin: 12px 0 0; }
 
   /* ---------- Sections ---------- */
   .label { display: flex; justify-content: space-between; align-items: baseline;
@@ -187,15 +187,16 @@
   .ends { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--faint); margin-top: 2px; }
 
   /* ---------- Lab + footer ---------- */
-  details.lab { margin-top: 14px; }
+  details.lab { margin-top: 24px; }
   details.lab summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
     padding: 16px 18px; border-radius: var(--r); border: 1px solid var(--hair); color: var(--muted); }
   details.lab summary::-webkit-details-marker { display: none; }
   details.lab summary .chev { transition: transform .25s var(--ease); }
   details.lab[open] summary .chev { transform: rotate(90deg); }
-  details.lab .panel { margin-top: 10px; }
+  details.lab .panel { margin-top: 12px; }
   .lab-note { font-size: 13px; color: var(--muted); padding: 14px 0 4px; }
-  .quiet { display: block; width: 100%; text-align: center; color: var(--muted); font-size: 14px; padding: 18px 0 6px; }
+  .quiet { display: block; width: 100%; text-align: center; color: var(--muted); font-size: 14px; padding: 14px 0; }
+  #resetBtn { margin-top: 12px; }
   .quiet:active { color: var(--text); }
 
   /* ---------- Unsupported browser ---------- */
@@ -281,7 +282,7 @@
     display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform .12s var(--ease); }
   .playbig:active { transform: scale(.98); }
   .playbig svg { width: 18px; height: 18px; fill: #fff; }
-  .note { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 14px 4px 0; }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 12px 4px 0; }
 
   /* ---------- Together ---------- */
   .card-lg { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 18px; }
@@ -350,7 +351,7 @@
       <div class="crew" id="crew"><canvas id="crewCv"></canvas></div>
       <canvas id="viz"></canvas>
       <div class="stage-text">
-        <div class="eyebrow" id="eyebrow">Woojer Strap</div>
+        <div class="eyebrow" id="eyebrow">Woojer</div>
         <div class="now" id="now">Tap to connect</div>
         <div class="bpm-tag hidden"><span id="bpmTag"></span><span class="beatdots" id="beatDots"><i></i><i></i><i></i><i></i></span></div>
       </div>
@@ -378,7 +379,7 @@
       <button id="feelBtn"><span class="led" id="feelLed"></span><span id="feelText">Feel the strap</span></button>
       <button id="micBtn"><span class="led" id="micLed"></span><span id="micText">Listen</span></button>
     </div>
-    <div class="hero-hint" id="hint">Turn your strap on and keep it close.</div>
+    <div class="hero-hint" id="hint">Turn your Woojer on and keep it close.</div>
 
     <div id="controls" class="hidden">
       <div class="label"><b>Your vibe</b><span id="swipeHint">swipe for more</span></div>
@@ -388,7 +389,7 @@
       <div class="panel">
         <div class="tog"><div class="txt"><b>Match the time of day</b><small id="autoSub">Pop mornings, hip-hop afternoons, R&amp;B evenings, mellow nights</small></div>
           <label class="sw"><input type="checkbox" id="autoVibe" aria-label="Match the time of day"><span></span></label></div>
-        <div class="tog"><div class="txt"><b>Drop hits</b><small>When the beat drops, a flash and a punch on the strap · <button class="link" id="tryDrop">Try it</button></small></div>
+        <div class="tog"><div class="txt"><b>Drop hits</b><small>When the beat drops, a flash and a punch on your Woojer · <button class="link" id="tryDrop">Try it</button></small></div>
           <label class="sw"><input type="checkbox" id="dropOn" checked aria-label="Drop hits"><span></span></label></div>
       </div>
 
@@ -404,7 +405,7 @@
       </details>
 
       <button class="quiet" id="resetBtn">Restore Woojer defaults</button>
-      <button class="quiet" id="disconnectBtn" style="padding-top:2px">Disconnect</button>
+      <button class="quiet" id="disconnectBtn" >Disconnect</button>
     </div>
     </section>
 
@@ -419,7 +420,7 @@
           <div class="ends"><span>Slow</span><span>Fast</span></div>
         </div>
       </div>
-      <button class="playbig" id="pPlay" style="margin-top:12px"><svg viewBox="0 0 16 16" id="pIcon"><path d="M4 2.5v11l9-5.5z"/></svg><span id="pPlayText">Play on the strap</span></button>
+      <button class="playbig" id="pPlay" style="margin-top:12px"><svg viewBox="0 0 16 16" id="pIcon"><path d="M4 2.5v11l9-5.5z"/></svg><span id="pPlayText">Play on your Woojer</span></button>
       <p class="note">Pulses play as sound, so your phone’s audio has to reach the Woojer: pair it as a Bluetooth speaker or use the cable. If you feel nothing, turn off silent mode and turn the volume up.</p>
     </section>
 
@@ -459,7 +460,7 @@
 const SVC = '01f800a5-a785-4bef-ae23-fc7c304a547f';
 const S = {
   strength: { uuid: '20812f1b-8e4a-4bfd-a4dd-5b69474d5001', fmt: 'u8', min: 0, max: 100, step: 10,
-    name: 'Strength', sub: 'Overall power, like the strap’s buttons', unit: '%', ends: ['Off', 'Max'] },
+    name: 'Strength', sub: 'Overall power, like the buttons on your Woojer', unit: '%', ends: ['Off', 'Max'] },
   level: { uuid: '6535b0d4-c135-46cd-a179-65da5339ffe2', fmt: 'u8', min: 50, max: 100, step: 1,
     name: 'Intensity', sub: 'Smooth fine-tune on top of strength', unit: '%', ends: ['Light', 'Full'] },
   boost: { uuid: '0d6e8c6b-2e76-4fe9-8fd4-d5af0c929308', fmt: 'i16', min: -10, max: 10, step: 1, center: true,
@@ -563,7 +564,7 @@ async function connect() {
   try {
     if (!device) {
       device = await navigator.bluetooth.requestDevice({
-        // Strap S3 broadcasts "Woojer Strap S3"; Strap 4 broadcasts "BLE_WJRSTR4".
+        // Strap S3 broadcasts "Woojer Strap S3"; Strap 4 broadcasts "BLE_WJRSTR4"; Vest 4 uses the same BLE_WJR prefix.
         filters: [{ namePrefix: 'Woojer' }, { namePrefix: 'BLE_WJR' }, { namePrefix: 'WJR' }, { services: [SVC] }],
         optionalServices: [SVC, 'battery_service'],
       });
@@ -571,9 +572,9 @@ async function connect() {
     }
     setPill('Connecting', 'busy'); $('now').textContent = 'Connecting…'; $('hint').textContent = '';
     const server = await device.gatt.connect();
-    const svc = await server.getPrimaryService(SVC);
     chars = {};
-    for (const k of Object.keys(S)) { try { chars[k] = await svc.getCharacteristic(S[k].uuid); } catch {} }
+    const svc = await server.getPrimaryService(SVC).catch(() => null);
+    if (svc) for (const k of Object.keys(S)) { try { chars[k] = await svc.getCharacteristic(S[k].uuid); } catch {} }
     for (const k of Object.keys(chars)) { try { values[k] = decode(S[k].fmt, await chars[k].readValue()); } catch {} }
     for (const k of ['strength', 'level']) {
       const c = chars[k];
@@ -591,13 +592,21 @@ async function connect() {
     onConnected();
   } catch (e) {
     if (e.name === 'NotFoundError' || e.name === 'AbortError') { idle(); return; }
-    idle(); toast('Couldn’t connect. Is the strap on and close?', 3000);
+    idle(); toast('Couldn’t connect. Is your Woojer on, close, and not connected to another phone?', 3000);
   }
 }
 
+function deviceLabel(nm) {
+  if (/vest|VST|WJRV/i.test(nm)) return /4/.test(nm) ? 'Vest 4' : /3/.test(nm) ? 'Vest 3' : 'Vest';
+  if (/WJRSTR4|strap ?4/i.test(nm)) return 'Strap 4';
+  if (/edge/i.test(nm)) return 'Strap Edge';
+  return nm.replace('Woojer ', '') || 'Woojer';
+}
 function onConnected() {
   const nm = device.name || '';
-  setPill(/WJRSTR4/i.test(nm) ? 'Strap 4' : (nm.replace('Woojer ', '') || 'Woojer'), 'on');
+  setPill(deviceLabel(nm), 'on');
+  $('eyebrow').textContent = 'Now feeling';
+  if (!Object.keys(chars).length) toast('Connected. This model doesn’t share its settings, but rhythm, Pulse and dancers all work.', 4200);
   $('heroBtn').classList.add('hidden');
   $('pad').classList.remove('hidden');
   $('controls').classList.remove('hidden');
@@ -609,9 +618,9 @@ function onConnected() {
   render(); renderCards();
   if (autoVibe) { autoLast = null; autoTick(); }
 }
-function idle(text = 'Tap to connect', hint = 'Turn your strap on and keep it close.') {
+function idle(text = 'Tap to connect', hint = 'Turn your Woojer on and keep it close.') {
   setPill('Not connected'); setBattery(null);
-  $('eyebrow').textContent = 'Woojer Strap';
+  $('eyebrow').textContent = 'Woojer';
   $('now').textContent = text; $('hint').textContent = hint;
   $('heroBtn').classList.remove('hidden'); $('controls').classList.add('hidden'); $('pad').classList.add('hidden');
   $('bpmTag').parentElement.classList.add('hidden');
@@ -827,21 +836,76 @@ function aura(t, E, kick, hat, power) {
   }
 }
 
-function voice(t, E, kick, hat) {
-  const cy = H / 2;
-  const lines = [[colA, 1, 0], [colB, .8, 1.7], [mix(colA, colB, .5), .6, 3.1], ['#ffffff', .35, 4.4]];
-  for (const [col, amp, off] of lines) {
-    g.beginPath();
-    for (let x = 0; x <= W; x += 3) {
-      const u = x / W, env = Math.sin(Math.PI * u) ** 2;
-      const y = cy + env * (14 + E * 90) * amp * Math.sin(u * (8 + off) + t * (2.2 + off * .4) + off)
-                    * (.75 + .25 * Math.sin(u * 23 + t * 5 + off));
-      x ? g.lineTo(x, y) : g.moveTo(x, y);
-    }
-    g.strokeStyle = col.startsWith('rgb') ? col.replace('rgb', 'rgba').replace(')', ',.7)') : rgba(col, .85 * amp);
-    g.lineWidth = 2.5 + amp * 2; g.shadowColor = colA; g.shadowBlur = 12 + E * 20; g.stroke();
+// ---------- Voice: a waveform that "talks" ----------
+// Builds a vocal line on the beat grid: syllables, consonant clicks, held notes and breaths,
+// with a different delivery for each style. It is generated, not the real lyrics, which
+// the phone can't hear, but it moves like a voice rapping or singing over the beat.
+const FLOWS = {
+  'Hip-hop':     { rate: 4, hold: .15, rest: .12, click: .55, vib: 0,   breath: 1.5 },
+  'R&B':         { rate: 2, hold: .55, rest: .1,  click: .25, vib: .35, breath: 2 },
+  'EDM':         { rate: 1, hold: .7,  rest: .35, click: .3,  vib: .1,  breath: 4 },
+  'Pop':         { rate: 2, hold: .35, rest: .12, click: .35, vib: .15, breath: 2 },
+  'Gospel':      { rate: 2, hold: .6,  rest: .08, click: .3,  vib: .45, breath: 1.5 },
+  'Rock':        { rate: 2, hold: .3,  rest: .15, click: .5,  vib: .1,  breath: 2 },
+  'Jazz & Soul': { rate: 1.5, hold: .5, rest: .2, click: .25, vib: .3,  breath: 2.5 },
+  'Movies':      { rate: 1, hold: .4,  rest: .4,  click: .2,  vib: .05, breath: 3 },
+};
+const hsh = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function vocal(b, f) {
+  // b = position in beats. One phrase = 8 beats; the last `breath` beats of each phrase are a breath.
+  const ph = ((b % 8) + 8) % 8, phraseNo = Math.floor(b / 8);
+  if (ph > 8 - f.breath) return 0;
+  const step = Math.floor(b * f.rate), p = b * f.rate - step, r = hsh(step + phraseNo * 7.3);
+  if (r < f.rest) return 0;
+  const held = hsh(step * 3.1) < f.hold, amp = .45 + .55 * hsh(step * 1.7);
+  const env = held ? Math.min(1, p / .1) * (1 - .35 * p) : Math.min(1, p / .06) * Math.exp(-p * 3.2);
+  const click = hsh(step * 5.9) < f.click ? Math.exp(-p * 40) * .7 : 0;     // t, k, s at the start of a word
+  const vib = 1 + f.vib * .25 * Math.sin(b * 22);
+  const onBeat = Math.abs(b - Math.round(b)) < .06 ? 1.15 : 1;
+  return Math.min(1.2, (env * amp * vib + click) * onBeat);
+}
+function voice(t, E, kick, hat, power) {
+  const f = FLOWS[active] || FLOWS['Pop'];
+  const P = 60 / bpm, now = (t - beatT0) / P;
+  const cy = H * .6, head = W * .72, pxBeat = 46 * Math.max(.7, Math.min(1.3, 100 / bpm)), step = 4;
+  const loud = (.35 + .65 * power) * (H * .26);
+  // baseline
+  g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(16, cy - .5, W - 32, 1);
+  // spoken past: mirrored bars scrolling left, like a voice memo
+  for (let x = head; x > 12; x -= step) {
+    const b = now - (head - x) / pxBeat;
+    const v = vocal(b, f) * (.92 + .08 * Math.sin(b * 61));
+    const h = Math.max(1.5, v * loud * (x > head - 30 ? 1 : .95));
+    const fade = Math.min(1, (x - 12) / 70);
+    g.globalAlpha = (.25 + .75 * Math.min(1, v)) * fade; g.fillStyle = mix(colB, colA, Math.min(1, v));
+    g.beginPath(); g.roundRect ? g.roundRect(x - 1.25, cy - h, 2.5, h * 2, 1.25) : g.rect(x - 1.25, cy - h, 2.5, h * 2); g.fill();
   }
-  g.shadowBlur = 0;
+  g.globalAlpha = 1;
+  // what's about to be sung: faint dots ahead of the playhead
+  for (let x = head + step; x < W - 12; x += step) {
+    const v = vocal(now + (x - head) / pxBeat, f);
+    g.fillStyle = `rgba(255,255,255,${.05 + .1 * v * (1 - (x - head) / (W - head))})`;
+    g.fillRect(x - 1, cy - 1, 2, 2);
+  }
+  // the mouth: a live waveform at the playhead, shaped by vowels (two formants) and loudness
+  const v = vocal(now, f), lw = 70;
+  g.save(); g.shadowColor = colA; g.shadowBlur = 16 + 24 * v;
+  for (const [col, k, wdt] of [[colA, 1, 3], ['#ffffff', .55, 1.6]]) {
+    g.beginPath();
+    for (let i = -lw; i <= lw; i += 2) {
+      const u = i / lw, win = Math.cos(u * Math.PI / 2) ** 2;
+      const vowel = hsh(Math.floor(now * f.rate) * 2.3);
+      const y = cy + win * v * loud * .9 * k * (Math.sin(u * (9 + 6 * vowel) + t * 38) * .65 + Math.sin(u * (23 + 10 * vowel) - t * 61) * .35);
+      i === -lw ? g.moveTo(head + i, y) : g.lineTo(head + i, y);
+    }
+    g.strokeStyle = col === '#ffffff' ? 'rgba(255,255,255,.9)' : rgba(col, .95); g.lineWidth = wdt; g.stroke();
+  }
+  g.restore();
+  // playhead
+  const gl = g.createLinearGradient(0, cy - loud, 0, cy + loud);
+  gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(.5, rgba(colA, .55 + .4 * v)); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gl; g.fillRect(head - 1, cy - loud, 2, loud * 2);
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(head, cy, 3 + 4 * v, 0, Math.PI * 2); g.fill();
 }
 
 function dance(t, E, kick, hat) {
@@ -1095,7 +1159,8 @@ function drawBattleHUD(t, ti, fighting, done, a) {
 function setScene(s, quiet) {
   scene = s; localStorage.setItem('woojerScene', s);
   for (const b of $('scenes').children) b.classList.toggle('on', b.dataset.s === s);
-  $('stage').classList.toggle('top-text', s === 'dance' || s === 'bars' || s === 'crew');
+  $('stage').classList.toggle('top-text', s !== 'aura');
+  if (s !== 'crew') { const c = $('crewCv'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
   $('stage').classList.toggle('crew-on', s === 'crew');
   $('stage').classList.toggle('battle-on', s === 'crew' && battle);
   if (s === 'crew') loadCrew();
@@ -1441,7 +1506,7 @@ function stopPulse() {
   for (const k in gains) { gains[k].gain.cancelScheduledValues(0); gains[k].gain.setValueAtTime(0, actx.currentTime); }
   unlockEl?.pause();
   if (source === 'pulse') { source = 'vibe'; const p = profiles().find(x => x.name === active); if (p) setBpm(tempos[p.name] || p.bpm, false); }
-  $('pPlayText').textContent = 'Play on the strap'; $('pIcon').innerHTML = '<path d="M4 2.5v11l9-5.5z"/>';
+  $('pPlayText').textContent = 'Play on your Woojer'; $('pIcon').innerHTML = '<path d="M4 2.5v11l9-5.5z"/>';
   showTempo();
 }
 $('pPlay').onclick = () => { tick(10); pulsing ? stopPulse() : startPulse(); };
@@ -1539,10 +1604,10 @@ function showWelcome() {
   openSheet(`<div class="welcome"><h3>Welcome to <span class="grad-text">Woojer Tune</span></h3>
     <p>Fine control for your Woojer strap, by genre, on the beat.</p>
     <div class="wstep"><span class="n">1</span><div><b>Open it in the right browser</b><span>iPhone: Bluefy (free on the App Store). Android: Chrome.</span></div></div>
-    <div class="wstep"><span class="n">2</span><div><b>Connect</b><span>Turn your strap on, keep it close, tap the glowing orb.</span></div></div>
+    <div class="wstep"><span class="n">2</span><div><b>Connect</b><span>Turn your strap or vest on, keep it close, tap the glowing orb.</span></div></div>
     <div class="wstep"><span class="n">3</span><div><b>Pick a vibe and lock the beat</b><span>Tap 4× on the kick, or Feel the strap with your phone resting on it. Try Crew for dancers.</span></div></div>
     <div class="wstep"><span class="n">4</span><div><b>Pulse and Together</b><span>Rhythms with no music, parties on one beat, and vibes you can send to friends.</span></div></div>
-    <p class="fine">Tested on Woojer Strap 3 and Strap 4. Made by fans, not by Woojer. “Restore Woojer defaults” puts your strap back the way it shipped.</p>
+    <p class="fine">Works with Woojer Strap 3, Strap 4 and Vest 4. Made by fans, not by Woojer. “Restore Woojer defaults” puts your Woojer back the way it shipped.</p>
     <button class="playbig" id="wGo">Let’s go</button></div>`);
   $('wGo').onclick = () => { localStorage.setItem('woojerWelcomed', '1'); closeSheet(); };
 }
