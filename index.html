@@ -465,8 +465,8 @@ const S = {
     name: 'Strength', sub: 'Overall power, like the buttons on your Woojer', unit: '%', ends: ['Off', 'Max'] },
   level: { uuid: '6535b0d4-c135-46cd-a179-65da5339ffe2', fmt: 'u8', min: 50, max: 100, step: 1,
     name: 'Intensity', sub: 'Smooth fine-tune on top of strength', unit: '%', ends: ['Light', 'Full'] },
-  boost: { uuid: '0d6e8c6b-2e76-4fe9-8fd4-d5af0c929308', fmt: 'i16', min: -10, max: 10, step: 1, center: true,
-    name: 'Bass boost', sub: 'More kick and 808, or lighter bass', unit: '', ends: ['Lighter', 'Heavier'] },
+  boost: { uuid: '0d6e8c6b-2e76-4fe9-8fd4-d5af0c929308', fmt: 'i16', min: 0, max: 10, step: 1,
+    name: 'Bass boost', sub: 'More kick and 808', unit: '', ends: ['Normal', 'Heavier'] },
   expA: { uuid: '2935eb7b-bd9c-4c08-9329-b85d05298f13', fmt: 'i16', min: -10, max: 10, step: 1, center: true,
     name: 'Setting A', sub: 'Unknown · shipped at 0', unit: '', ends: ['−10', '+10'] },
   mode: { uuid: 'f0a0b004-41d9-4a3d-a506-3007e7000000', fmt: 'u16', min: 0, max: 3, step: 1,
@@ -547,6 +547,7 @@ let queue = Promise.resolve();
 const enqueue = fn => (queue = queue.then(fn, fn));
 const timers = {};
 function writeSetting(key, v) {
+  v = Math.max(S[key].min, Math.min(S[key].max, Math.round(v)));
   values[key] = v;
   clearTimeout(timers[key]);
   timers[key] = setTimeout(() => enqueue(async () => {
@@ -814,7 +815,7 @@ function frame(ms) {
   const t = ms / 1000;
   const { kick, hat } = rhythm(t);
   const on = connected();
-  const st = (values.strength ?? 100) / 100, lv = ((values.level ?? 100) - 50) / 50, bo = ((values.boost ?? 0) + 10) / 20;
+  const st = (values.strength ?? 100) / 100, lv = ((values.level ?? 100) - 50) / 50, bo = (values.boost ?? 0) / 10;
   const power = on ? Math.max(.15, st * (.55 + .45 * lv)) : .45;
   const E = (.2 + .8 * kick) * power * (.7 + .6 * bo);
   g.clearRect(0, 0, W, H);
@@ -1185,7 +1186,7 @@ for (const b of $('scenes').children) b.onclick = () => setScene(b.dataset.s);
 // ---------- Feel pad ----------
 function placePuck() {
   const r = 120;
-  const x = ((values.boost ?? 0) / 10) * r;
+  const x = (((values.boost ?? 0) / 5) - 1) * r;
   const y = -(((values.level ?? 100) - 75) / 25) * r;
   $('puck').style.transform = `translate(${x}px, ${y}px)`;
 }
@@ -1195,7 +1196,7 @@ function placePuck() {
     const rect = pad.getBoundingClientRect(), r = 120;
     let dx = e.clientX - (rect.left + rect.width / 2), dy = e.clientY - (rect.top + rect.height / 2);
     const d = Math.hypot(dx, dy); if (d > r) { dx *= r / d; dy *= r / d; }
-    const boost = Math.round(dx / r * 10), level = Math.round(75 - dy / r * 25);
+    const boost = Math.max(0, Math.min(10, Math.round((dx / r + 1) * 5))), level = Math.round(75 - dy / r * 25);
     if (boost !== lastB || level !== lastL) { tick(5); lastB = boost; lastL = level; }
     if (chars.boost) writeSetting('boost', boost);
     if (chars.level) writeSetting('level', level);
@@ -1270,7 +1271,7 @@ function setNow(text) {
 // ---------- Vibes ----------
 function profiles() { return [...BUILT_IN, ...mine().map(p => ({ ...p, custom: true }))]; }
 function barsHTML(v) {
-  const h = [v.strength / 100, (v.level - 50) / 50, (v.boost + 10) / 20];
+  const h = [v.strength / 100, (v.level - 50) / 50, Math.max(0, v.boost) / 10];
   return h.map(x => `<i style="height:${Math.round(18 + Math.max(0, Math.min(1, x)) * 82)}%"></i>`).join('');
 }
 function renderCards() {
@@ -1629,7 +1630,7 @@ function receiveVibe(raw) {
   const col = x => /^#[0-9a-f]{6}$/i.test(x) ? x : null;
   const name = String(d.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 18);
   if (!name) return;
-  const v = { strength: Math.round(num(d.v?.strength, 0, 100, 100) / 10) * 10, level: num(d.v?.level, 50, 100, 100), boost: num(d.v?.boost, -10, 10, 0) };
+  const v = { strength: Math.round(num(d.v?.strength, 0, 100, 100) / 10) * 10, level: num(d.v?.level, 50, 100, 100), boost: num(d.v?.boost, 0, 10, 0) };
   const c = [col(d.c?.[0]), col(d.c?.[1])]; const p = { name, feel: String(d.f || 'From a friend').slice(0, 24), bpm: num(d.b, 50, 180, 90), v, c: c[0] && c[1] ? c : null };
   const clash = BUILT_IN.some(x => x.name.toLowerCase() === name.toLowerCase());
   const finalName = clash ? (name + ' ★').slice(0, 18) : name;
