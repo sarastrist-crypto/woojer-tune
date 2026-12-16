@@ -234,6 +234,7 @@
     background: rgba(29,25,56,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--hair); padding: 10px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); }
+  .toast { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
 
   /* ---------- Tabs ---------- */
   .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -552,13 +553,21 @@ let queue = Promise.resolve();
 const within = (p, ms = 1500) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
 const enqueue = fn => (queue = queue.then(() => within(fn(), 4000)).catch(() => {}));
 const timers = {};
-const userSetAt = {};
+const userSetAt = {}, subTimers = {};
+// Shows, under the setting's name, what the Woojer actually did with your change.
+function writeStatus(key, text, bad) {
+  const el = $('sub_' + key); if (!el) return;
+  el.textContent = text; el.style.color = bad ? '#f87171' : 'var(--c1)';
+  clearTimeout(subTimers[key]);
+  subTimers[key] = setTimeout(() => { el.textContent = S[key].sub; el.style.color = ''; }, bad ? 8000 : 2500);
+}
+const fmtPlain = (k, v) => k === 'boost' || k === 'expA' ? (v > 0 ? '+' : '') + v : k === 'strength' || k === 'level' ? v + '%' : String(v);
 function writeSetting(key, v) {
   values[key] = v; userSetAt[key] = nowS();
   clearTimeout(timers[key]);
   timers[key] = setTimeout(() => enqueue(async () => {
     const c = chars[key];
-    if (!c || !connected()) return;
+    if (!c || !connected()) { writeStatus(key, c ? '✕ Not connected' : '✕ This Woojer doesn’t have this setting', true); return; }
     try {
       const data = encode(S[key].fmt, values[key]);
       const send = async () => {
@@ -572,11 +581,13 @@ function writeSetting(key, v) {
         await new Promise(r => setTimeout(r, wait));
         let got; try { got = decode(S[key].fmt, await within(c.readValue(), 1000)); } catch { break; }
         if (values[key] !== decode(S[key].fmt, new DataView(data.buffer))) return;        // a newer change is coming
-        if (Math.abs(got - values[key]) <= (S[key].step || 1)) { writeSetting.warned = false; return; }
+        if (Math.abs(got - values[key]) <= (S[key].step || 1)) { writeSetting.warned = false; writeStatus(key, `✓ Woojer set to ${fmtPlain(key, got)}`); return; }
+        writeStatus(key, `Sent ${fmtPlain(key, values[key])}, Woojer still at ${fmtPlain(key, got)}. Retrying…`, true);
         await send();
       }
+      writeStatus(key, `✕ Woojer kept ${S[key].name.toLowerCase()} at its old value`, true);
       if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer isn’t taking changes. Scroll down and tap “Run a connection check”.', 5000); }
-    } catch (e) { toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
+    } catch (e) { writeStatus(key, `✕ ${e.message || 'No answer from your Woojer'}`, true); toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
   }), 110);
 }
 
@@ -1254,7 +1265,7 @@ function placePuck() {
 function ctlHTML(k) {
   const s = S[k];
   return `<div class="ctl">
-    <div class="ctl-head"><div><div class="ctl-name">${s.name}</div><div class="ctl-sub">${s.sub}</div></div>
+    <div class="ctl-head"><div><div class="ctl-name">${s.name}</div><div class="ctl-sub" id="sub_${k}">${s.sub}</div></div>
       <div class="ctl-val" id="v_${k}">—</div></div>
     <input type="range" id="r_${k}" class="${s.center ? 'center' : ''}" min="${s.min}" max="${s.max}" step="${s.step}" aria-label="${s.name}">
     <div class="ends"><span>${s.ends[0]}</span><span>${s.ends[1]}</span></div></div>`;
