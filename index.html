@@ -557,14 +557,17 @@ function writeSetting(key, v) {
     if (!c || !connected()) return;
     try {
       const data = encode(S[key].fmt, values[key]);
-      await (c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data));
-      // Read it back, so a change the Woojer quietly ignores doesn't go unnoticed.
-      try {
-        const got = decode(S[key].fmt, await c.readValue()), want = values[key];
-        if (Math.abs(got - want) > (S[key].step || 1)) {
-          if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer didn’t take that change. Is another app connected to it?', 4000); }
-        } else writeSetting.warned = false;
-      } catch {}
+      const send = () => c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data);
+      await send();
+      // Read it back. The Woojer can take a moment, so check, wait, and resend before warning.
+      for (const wait of [150, 400, 900]) {
+        await new Promise(r => setTimeout(r, wait));
+        let got; try { got = decode(S[key].fmt, await c.readValue()); } catch { break; }
+        if (values[key] !== decode(S[key].fmt, new DataView(data.buffer))) return;        // a newer change is coming
+        if (Math.abs(got - values[key]) <= (S[key].step || 1)) { writeSetting.warned = false; return; }
+        await send();
+      }
+      if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer isn’t taking changes. Tap Disconnect below, then connect again.', 5000); }
     } catch (e) { toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
   }), 110);
 }
@@ -1406,8 +1409,9 @@ function triggerDrop(t = nowS()) {
     if (chars.boost) writeSetting('boost', Math.min(10, (punchBack.boost ?? 0) + 4));
     clearTimeout(punchTimer);
     punchTimer = setTimeout(() => {
-      if (punchBack.strength != null) writeSetting('strength', punchBack.strength);
-      if (chars.boost && punchBack.boost != null) writeSetting('boost', punchBack.boost);
+      // Put things back, unless you moved a slider during the punch.
+      if (punchBack.strength != null && values.strength === 100) writeSetting('strength', punchBack.strength);
+      if (chars.boost && punchBack.boost != null && values.boost === Math.min(10, (punchBack.boost ?? 0) + 4)) writeSetting('boost', punchBack.boost);
       punchBack = null; render();
     }, 1600);
   }
