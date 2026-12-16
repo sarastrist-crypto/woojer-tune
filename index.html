@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -412,7 +413,8 @@
 
       <button class="quiet" id="checkBtn">Run a connection check</button>
       <button class="quiet" id="resetBtn">Restore Woojer defaults</button>
-      <button class="quiet" id="disconnectBtn" >Disconnect</button>
+      <button class="quiet" id="disconnectBtn">Disconnect</button>
+      <div style="text-align:center;font-size:11px;color:var(--faint);padding:4px 0 8px" id="buildTag"></div>
     </div>
     </section>
 
@@ -1733,6 +1735,7 @@ async function connectionCheck() {
   add(ok ? true : false, ok ? 'Your Woojer takes changes from this phone.' : 'Your Woojer is not taking changes from this phone.');
 }
 $('checkBtn').onclick = connectionCheck;
+$('buildTag').textContent = 'Version ' + BUILD;
 
 // ---------- Start ----------
 buildControls();
