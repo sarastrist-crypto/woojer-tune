@@ -103,7 +103,7 @@
   .dancers { display: none; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -2px 0 10px; }
   .dancers::-webkit-scrollbar { display: none; }
   .stage.crew-on ~ .dancers { display: flex; }
-  .dancers button { flex: 0 0 auto; height: 32px; padding: 0 14px; border-radius: 99px; font-size: 13px; font-weight: 650;
+  .dancers button { flex: 0 0 auto; height: 32px; padding: 0 12px; border-radius: 99px; font-size: 13px; font-weight: 650;
     color: var(--muted); border: 1px solid var(--hair); background: rgba(255,255,255,.04); transition: color .2s, border-color .3s; }
   .dancers button.on { color: #fff; border-color: var(--c1); box-shadow: inset 0 0 0 1px var(--c1); }
   .rhythm { display: flex; gap: 8px; }
@@ -233,6 +233,93 @@
     background: rgba(29,25,56,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--hair); padding: 10px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); }
+
+  /* ---------- Tabs ---------- */
+  .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; max-width: 480px; margin: 0 auto;
+    display: flex; padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(14,11,30,.78); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border-top: 1px solid var(--hair); }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0;
+    font-size: 11px; font-weight: 650; letter-spacing: .02em; color: var(--faint); transition: color .2s; }
+  .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar button.on { color: var(--text); }
+  .tabbar button.on svg { stroke: url(#tabGrad); }
+  .tab { animation: tabIn .35s var(--ease); }
+  @keyframes tabIn { from { opacity: 0; transform: translateY(8px); } }
+  .help-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--hair); background: rgba(255,255,255,.06);
+    color: var(--muted); font-weight: 700; font-size: 15px; margin-left: 8px; }
+  .top-right { display: flex; align-items: center; }
+
+  /* ---------- Switch rows ---------- */
+  .tog { display: flex; align-items: center; gap: 14px; padding: 15px 0; }
+  .tog + .tog { border-top: 1px solid var(--hair); }
+  .tog .txt { flex: 1; min-width: 0; }
+  .tog b { display: block; font-weight: 650; }
+  .tog small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tog .link { color: var(--text); font-weight: 650; text-decoration: underline; text-decoration-color: var(--c1); text-underline-offset: 3px; font-size: 12.5px; }
+  .sw { position: relative; flex: none; width: 50px; height: 30px; }
+  .sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .sw span { position: absolute; inset: 0; border-radius: 99px; background: rgba(255,255,255,.12); transition: background .25s; }
+  .sw span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,.35); transition: transform .25s var(--ease); }
+  .sw input:checked + span { background: linear-gradient(120deg, var(--c1), var(--c2)); }
+  .sw input:checked + span::after { transform: translateX(20px); }
+
+  /* ---------- Pulse ---------- */
+  .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ptile { text-align: left; padding: 14px 14px 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--hair);
+    transition: transform .15s var(--ease), border-color .3s, box-shadow .3s; }
+  .ptile:active { transform: scale(.97); }
+  .ptile.on { border-color: transparent; box-shadow: 0 10px 30px -14px var(--c1);
+    background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(135deg, var(--c1), var(--c2)) border-box; border: 1.5px solid transparent; }
+  .ptile svg { width: 100%; height: 30px; display: block; margin-bottom: 10px; }
+  .ptile b { display: block; font-size: 15.5px; letter-spacing: -.01em; }
+  .ptile small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .playbig { width: 100%; height: 56px; border-radius: 18px; margin-top: 4px; font-size: 17px; font-weight: 750; color: #fff;
+    background: linear-gradient(120deg, var(--c1), var(--c2)); box-shadow: 0 12px 30px -12px var(--c1);
+    display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform .12s var(--ease); }
+  .playbig:active { transform: scale(.98); }
+  .playbig svg { width: 18px; height: 18px; fill: #fff; }
+  .note { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 14px 4px 0; }
+
+  /* ---------- Together ---------- */
+  .card-lg { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 18px; }
+  .card-lg p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .card-lg .big { font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--text); margin-bottom: 2px; }
+  .btnrow { display: flex; gap: 10px; }
+  .btnrow button { flex: 1; height: 48px; border-radius: 14px; font-weight: 650; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ok); margin-bottom: 8px; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: blink 1.2s infinite; }
+  .slist { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 4px 16px; }
+  .srow { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .srow + .srow { border-top: 1px solid var(--hair); }
+  .srow .sw8 { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+  .srow .txt { flex: 1; min-width: 0; }
+  .srow b { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srow small { color: var(--muted); font-size: 12.5px; }
+  .srow button { flex: none; height: 34px; padding: 0 14px; border-radius: 99px; font-size: 13.5px; font-weight: 650;
+    background: rgba(255,255,255,.07); border: 1px solid var(--hair); }
+
+  /* ---------- Drop + battle ---------- */
+  .burst { position: absolute; left: 0; right: 0; top: 46%; text-align: center; pointer-events: none; opacity: 0;
+    font-size: 64px; font-weight: 900; letter-spacing: -.04em; color: #fff; text-shadow: 0 0 30px var(--c1), 0 0 60px var(--c2); }
+  .burst.go { animation: burst 1.1s var(--ease); }
+  @keyframes burst { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; transform: scale(1.15); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.4); } }
+  .dancers .battle { margin-left: auto; color: #fff; background: linear-gradient(120deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+  .dancers .battle.on { background: linear-gradient(120deg, var(--c1), var(--c2)); border-color: transparent; box-shadow: none; }
+  .stage.battle-on .stage-text, .stage.battle-on .pad { opacity: 0; pointer-events: none; }
+  .stage.battle-on { cursor: pointer; }
+
+  /* ---------- Welcome ---------- */
+  .welcome h3 { font-size: 24px; margin-bottom: 6px; }
+  .wstep { display: flex; gap: 14px; padding: 12px 0; }
+  .wstep + .wstep { border-top: 1px solid var(--hair); }
+  .wstep .n { flex: none; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 13px;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); display: grid; place-items: center; }
+  .wstep b { display: block; }
+  .wstep span { color: var(--muted); font-size: 13.5px; }
+  .fine { font-size: 11.5px; color: var(--faint); margin: 14px 0 16px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -241,7 +328,10 @@
 
   <div class="top">
     <div class="brand"><span class="grad-text">Woojer</span> Tune</div>
-    <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span><span class="batt hidden" id="batt"></span></div>
+    <div class="top-right">
+      <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Not connected</span><span class="batt hidden" id="batt"></span></div>
+      <button class="help-btn" id="helpBtn" aria-label="How it works">?</button>
+    </div>
   </div>
 
   <!-- Unsupported browser -->
@@ -264,6 +354,7 @@
         <div class="now" id="now">Tap to connect</div>
         <div class="bpm-tag hidden"><span id="bpmTag"></span><span class="beatdots" id="beatDots"><i></i><i></i><i></i><i></i></span></div>
       </div>
+      <div class="burst" id="burst">DROP</div>
       <button class="hero-btn" id="heroBtn" aria-label="Connect to Woojer"></button>
       <div class="pad hidden" id="pad" aria-label="Feel pad: drag sideways for bass, up and down for intensity">
         <span class="axis l">Light</span><span class="axis r">Heavy</span>
@@ -277,6 +368,7 @@
       <button data-s="dance">Dancers</button><button data-s="bars">Bars</button><button data-s="crew">Crew</button>
     </div>
     <div class="dancers" id="dancers"></div>
+    <section class="tab" id="tab-tune">
     <div class="rhythm">
       <button class="nudge" id="earlier" aria-label="Move beat earlier">‹<small>Earlier</small></button>
       <button id="tapBtn"><span class="led" id="tapLed"></span><span id="tapText">Tap 4× on the beat</span></button>
@@ -292,6 +384,14 @@
       <div class="label"><b>Your vibe</b><span id="swipeHint">swipe for more</span></div>
       <div class="cards" id="cards"></div>
 
+      <div class="label"><b>Extras</b></div>
+      <div class="panel">
+        <div class="tog"><div class="txt"><b>Match the time of day</b><small id="autoSub">Pop mornings, hip-hop afternoons, R&amp;B evenings, mellow nights</small></div>
+          <label class="sw"><input type="checkbox" id="autoVibe" aria-label="Match the time of day"><span></span></label></div>
+        <div class="tog"><div class="txt"><b>Drop hits</b><small>When the beat drops, a flash and a punch on the strap · <button class="link" id="tryDrop">Try it</button></small></div>
+          <label class="sw"><input type="checkbox" id="dropOn" checked aria-label="Drop hits"><span></span></label></div>
+      </div>
+
       <div class="label"><b>Shape it</b><button id="saveBtn" class="grad-text">Save as vibe</button></div>
       <div class="panel" id="mainCtl"></div>
 
@@ -306,7 +406,44 @@
       <button class="quiet" id="resetBtn">Restore Woojer defaults</button>
       <button class="quiet" id="disconnectBtn" style="padding-top:2px">Disconnect</button>
     </div>
+    </section>
+
+    <section class="tab hidden" id="tab-pulse">
+      <div class="label"><b>Pulse patterns</b><span>no music needed</span></div>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="panel" style="margin-top:12px">
+        <div class="ctl">
+          <div class="ctl-head"><div><div class="ctl-name">Tempo</div><div class="ctl-sub" id="pTempoSub">Beats per minute</div></div>
+            <div class="ctl-val" id="pTempoVal">60</div></div>
+          <input type="range" id="pTempo" min="40" max="160" step="1" aria-label="Pulse tempo">
+          <div class="ends"><span>Slow</span><span>Fast</span></div>
+        </div>
+      </div>
+      <button class="playbig" id="pPlay" style="margin-top:12px"><svg viewBox="0 0 16 16" id="pIcon"><path d="M4 2.5v11l9-5.5z"/></svg><span id="pPlayText">Play on the strap</span></button>
+      <p class="note">Pulses play as sound, so your phone’s audio has to reach the Woojer: pair it as a Bluetooth speaker or use the cable. If you feel nothing, turn off silent mode and turn the volume up.</p>
+    </section>
+
+    <section class="tab hidden" id="tab-together">
+      <div class="label"><b>Party mode</b><span>same beat on every phone</span></div>
+      <div class="card-lg" id="partyCard"></div>
+
+      <div class="label"><b>Share a vibe</b><span>send your tuning</span></div>
+      <div class="slist" id="shareList"></div>
+
+      <div class="label"><b>Share the app</b></div>
+      <div class="card-lg">
+        <p>Know another Woojer owner? Send them Woojer Tune. It runs in the browser, nothing to install.</p>
+        <button class="playbig" id="shareApp">Share Woojer Tune</button>
+      </div>
+    </section>
   </main>
+
+  <nav class="tabbar" id="tabbar">
+    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="tabGrad" x1="0" x2="1"><stop offset="0" stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs></svg>
+    <button data-t="tune" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Tune</button>
+    <button data-t="pulse"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Pulse</button>
+    <button data-t="together"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10.5" r="2.6"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M14.5 15.2c.6-.3 1.3-.5 2-.5 2 0 3.6 1.3 4.2 3.8"/></svg>Together</button>
+  </nav>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -470,6 +607,7 @@ function onConnected() {
   const p = profiles().find(x => x.name === active);
   if (p) { setColors(profileColors(p)); setBpm(tempos[p.name] || p.bpm || bpm, false); }
   render(); renderCards();
+  if (autoVibe) { autoLast = null; autoTick(); }
 }
 function idle(text = 'Tap to connect', hint = 'Turn your strap on and keep it close.') {
   setPill('Not connected'); setBattery(null);
@@ -489,7 +627,7 @@ let lastOnset = -10, onsets = [], locked = 0;
 const nowS = () => performance.now() / 1000;
 const tempos = JSON.parse(localStorage.getItem('woojerTempos') || '{}');
 function showTempo() {
-  const label = { vibe: '', tap: 'Tapped · ', feel: 'Feeling · ', mic: 'Listening · ' }[source];
+  const label = { vibe: '', tap: 'Tapped · ', feel: 'Feeling · ', mic: 'Listening · ', pulse: 'Pulse · ', party: 'Party · ' }[source] ?? '';
   $('bpmTag').textContent = label + Math.round(bpm) + ' BPM' + (source !== 'vibe' && source !== 'tap' && locked >= 4 ? ' · locked' : '');
 }
 function setBpm(v, resetPhase = true) {
@@ -516,6 +654,7 @@ $('tapBtn').onclick = () => {
     const n = taps.length, xs = taps.map((_, i) => i), mx = (n - 1) / 2, my = taps.reduce((a, b) => a + b) / n;
     let sxy = 0, sxx = 0; for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (taps[i] - my); sxx += (xs[i] - mx) ** 2; }
     const period = sxy / sxx;
+    if (source === 'party') leaveParty(true);
     source = source === 'vibe' ? 'tap' : source;
     setBpm(60 / period, false);
     beatT0 = my + (n - 1 - mx) * period;    // the fitted time of the last tap
@@ -530,7 +669,8 @@ $('later').onclick = () => nudge(0.025);
 function flashHint(t) { $('hint').textContent = t; clearTimeout(flashHint.t); flashHint.t = setTimeout(() => $('hint').textContent = '', 1400); }
 
 // A detected kick (from the sensor or the mic): learn the tempo and pull the clock onto it.
-function onset(t) {
+function onset(t, strength = 1) {
+  checkDrop(t, strength);
   onsets.push(t); onsets = onsets.filter(x => t - x < 8);
   lastOnset = t;
   if (onsets.length >= 5) {
@@ -561,13 +701,13 @@ function onMotion(e) {
   mAvg = mAvg * .985 + mEnv * .015;
   const t = lastMotion;
   $('feelLed').style.transform = `scale(${1 + Math.min(.8, mEnv / (mAvg * 3 + 1e-4))})`;
-  if (mEnv > mAvg * 1.9 && mEnv > .04 && t - lastOnset > .27) onset(t);
+  if (mEnv > mAvg * 1.9 && mEnv > .04 && t - lastOnset > .27) onset(t, mEnv / (mAvg + 1e-4));
 }
 $('feelBtn').onclick = async () => {
   if (feeling) { stopFeel(); return; }
   try {
     if (typeof DeviceMotionEvent?.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') throw 0;
-    stopMic();
+    stopMic(); stopPulse(); leaveParty(true);
     addEventListener('devicemotion', onMotion);
     feeling = true; source = 'feel'; locked = 0; onsets = [];
     $('feelBtn').classList.add('on'); $('feelText').textContent = 'Feeling';
@@ -593,7 +733,7 @@ $('micBtn').onclick = async () => {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = .5;
     ctx.createMediaStreamSource(micStream).connect(analyser); freq = new Uint8Array(analyser.frequencyBinCount);
-    stopFeel();
+    stopFeel(); stopPulse(); leaveParty(true);
     listening = true; source = 'mic'; locked = 0; onsets = [];
     $('micBtn').classList.add('on'); $('micText').textContent = 'Listening';
     showTempo(); toast('Listening for the beat');
@@ -617,7 +757,7 @@ function rhythm(t) {
     analyser.getByteFrequencyData(freq);
     let bass = 0; for (let i = 1; i < 6; i++) bass += freq[i]; bass /= 5 * 255;
     bassAvg = bassAvg * .95 + bass * .05;
-    if (bass > bassAvg * 1.3 && bass > .25 && t - lastOnset > .27) onset(t);
+    if (bass > bassAvg * 1.3 && bass > .25 && t - lastOnset > .27) onset(t, bass / (bassAvg + 1e-4));
   }
   if (feeling || listening) kick = Math.max(kick * .8, Math.exp(-(t - lastOnset) * 7));
   if (listening && analyser) for (let i = 0; i < 32; i++) spec[i] = freq[Math.floor(1 + i * i * .45)] / 255;
@@ -658,6 +798,13 @@ function frame(ms) {
   g.globalCompositeOperation = 'lighter';
   ({ aura, voice, dance, bars, crew })[scene](t, E, kick, hat, power, bo);
   g.globalCompositeOperation = 'source-over';
+  const dk = Math.exp(-(t - dropAt) * 2.6);
+  if (dk > .01) {
+    const gr = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, W * .8);
+    gr.addColorStop(0, `rgba(255,255,255,${.55 * dk})`); gr.addColorStop(.4, rgba(colA, .35 * dk)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    $('stage').style.transform = `translate(${(Math.random() - .5) * 10 * dk}px, ${(Math.random() - .5) * 8 * dk}px)`;
+  } else if ($('stage').style.transform) $('stage').style.transform = '';
   requestAnimationFrame(frame);
 }
 
@@ -754,71 +901,195 @@ const DANCERS = [
   { id: 'street', name: 'Street' }, { id: 'roo', name: 'Roo' },
   { id: 'dad', name: 'Dad' }, { id: 'chicken', name: 'Chicken' },
 ];
-const CREW = { frames: 0 };
-let crewImg = null, crewSrc = null, crewPh = null, crewLast = 0, crewRate = 1, crewId = null;
-let dancerId = localStorage.getItem('woojerDancer') || 'street';
-function loadCrew(id = dancerId) {
-  if (crewId === id) return;
-  crewId = id; crewSrc = null;
-  const img = new Image(); crewImg = img;
+// Each dancer is one image of frames plus a small file saying how its loop maps onto beats.
+const sheets = {};
+function loadSheet(id) {
+  if (sheets[id]) return sheets[id];
+  const sh = sheets[id] = { cfg: null, src: null };
   fetch(`dancer-${id}.json`).then(r => r.json()).then(c => {
-    if (crewId !== id) return;
+    const img = new Image();
     img.onload = () => {
       // Decode once and keep it decoded, so iPhone doesn't re-decode the big image every frame.
-      const done = b => { if (crewId === id) { Object.assign(CREW, c); crewSrc = b; } };
+      const done = b => { sh.cfg = c; sh.src = b; sh.fw = img.naturalWidth / c.cols; sh.fh = img.naturalHeight / c.rows; };
       (window.createImageBitmap ? createImageBitmap(img) : Promise.reject()).then(done, () => done(img));
     };
     img.src = c.src;
-  }).catch(() => toast('Couldn’t load that dancer'));
+  }).catch(() => { delete sheets[id]; toast('Couldn’t load that dancer'); });
+  return sh;
 }
+let crewPh = null, crewLast = 0, crewRate = 1;
+let dancerId = localStorage.getItem('woojerDancer') || 'street';
+let battle = localStorage.getItem('woojerBattle') === '1';
+const rivalOf = id => DANCERS[(DANCERS.findIndex(d => d.id === id) + 1) % DANCERS.length].id;
+function loadCrew() { loadSheet(dancerId); if (battle) loadSheet(rivalOf(dancerId)); }
 function renderDancers() {
-  $('dancers').innerHTML = DANCERS.map(d => `<button data-d="${d.id}" class="${d.id === dancerId ? 'on' : ''}">${d.name}</button>`).join('');
-  for (const b of $('dancers').children) b.onclick = () => {
-    dancerId = b.dataset.d; localStorage.setItem('woojerDancer', dancerId);
-    for (const x of $('dancers').children) x.classList.toggle('on', x === b);
-    tick(6); loadCrew();
+  $('dancers').innerHTML = DANCERS.map(d => `<button data-d="${d.id}" class="${d.id === dancerId ? 'on' : ''}">${d.name}</button>`).join('')
+    + `<button class="battle ${battle ? 'on' : ''}" id="battleBtn">Battle</button>`;
+  for (const b of $('dancers').querySelectorAll('[data-d]')) b.onclick = () => {
+    dancerId = b.dataset.d; localStorage.setItem('woojerDancer', dancerId); B = null;
+    renderDancers(); tick(6); loadCrew();
+  };
+  $('battleBtn').onclick = () => {
+    battle = !battle; localStorage.setItem('woojerBattle', battle ? '1' : '0'); B = null;
+    $('stage').classList.toggle('battle-on', scene === 'crew' && battle);
+    renderDancers(); tick(8); loadCrew();
+    if (battle) flashHint('Tap the stage on the beat to hype whoever’s dancing');
   };
 }
 renderDancers();
+
+// Draw one dancer from his sheet at a position in beats, blending frames for smooth motion.
+function drawDancer(x, sh, ph, cx, bottom, h, alpha) {
+  const c = sh.cfg, len = c.frames / c.fps;
+  const ct = (((ph / c.beats) * len + c.down) % len + len) % len;
+  const pos = ct * c.fps, f0 = Math.floor(pos) % c.frames, f1 = (f0 + 1) % c.frames, k = pos - Math.floor(pos);
+  const w = h * sh.fw / sh.fh, dx = cx - w / 2, dy = bottom - h;
+  const one = f => x.drawImage(sh.src, (f % c.cols) * sh.fw, Math.floor(f / c.cols) * sh.fh, sh.fw, sh.fh, dx, dy, w, h);
+  x.globalAlpha = alpha; one(f0);
+  if (k > .02) { x.globalAlpha = alpha * k; one(f1); }
+  x.globalAlpha = 1;
+}
 function crew(t, E, kick) {
-  const cv = $('crewCv'), v = cv;
-  if (crewSrc && CREW.frames) {
-    const fw = crewImg.naturalWidth / CREW.cols, fh = crewImg.naturalHeight / CREW.rows;
-    const r = Math.min(2, devicePixelRatio || 1), cw = cv.clientWidth, ch = cv.clientHeight;
-    if (cv.width !== Math.round(cw * r)) { cv.width = Math.round(cw * r); cv.height = Math.round(ch * r); }
-    // Smooth timing: the dancer runs on his own phase, which glides toward the beat clock
-    // by speeding up or slowing down a little, instead of jumping when the clock is corrected.
-    const target = (t - beatT0) / (60 / bpm), dt = Math.min(.1, Math.max(0, t - crewLast)); crewLast = t;
-    if (crewPh == null) crewPh = target;
-    let err = target - crewPh; err -= Math.round(err / CREW.beats) * CREW.beats;
-    if (Math.abs(err) > 1.5) crewPh = target;
-    else {
-      const want = 1 + Math.max(-.2, Math.min(.2, err * 1.2));
-      crewRate += (want - crewRate) * Math.min(1, dt * 3);             // ease speed changes too
-      crewPh += dt * (bpm / 60) * crewRate;
-    }
-    const len = CREW.frames / CREW.fps;
-    const ct = (((crewPh / CREW.beats) * len + CREW.down) % len + len) % len;
-    const pos = ct * CREW.fps, f0 = Math.floor(pos) % CREW.frames, f1 = (f0 + 1) % CREW.frames, mixK = pos - Math.floor(pos);
-    const x = cv.getContext('2d'), scale = Math.min(cv.width / fw, cv.height / fh);
-    const dw = fw * scale, dh = fh * scale, dx = (cv.width - dw) / 2, dy = cv.height - dh;
-    const draw = f => x.drawImage(crewSrc, (f % CREW.cols) * fw, Math.floor(f / CREW.cols) * fh, fw, fh, dx, dy, dw, dh);
-    x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
-    draw(f0);                                   // blend toward the next frame so motion flows between the 24 fps frames
-    if (mixK > .02) { x.globalAlpha = mixK; draw(f1); x.globalAlpha = 1; }
+  const cv = $('crewCv');
+  const r = Math.min(2, devicePixelRatio || 1), cw = cv.clientWidth, ch = cv.clientHeight;
+  if (cw && cv.width !== Math.round(cw * r)) { cv.width = Math.round(cw * r); cv.height = Math.round(ch * r); }
+  // Smooth timing: the dancers run on their own phase, which glides toward the beat clock
+  // by speeding up or slowing down a little, instead of jumping when the clock is corrected.
+  const target = (t - beatT0) / (60 / bpm), dt = Math.min(.1, Math.max(0, t - crewLast)); crewLast = t;
+  if (crewPh == null) crewPh = target;
+  let err = target - crewPh; err -= Math.round(err / 8) * 8;
+  if (Math.abs(err) > 1.5) crewPh = target;
+  else {
+    const want = 1 + Math.max(-.2, Math.min(.2, err * 1.2));
+    crewRate += (want - crewRate) * Math.min(1, dt * 3);
+    crewPh += dt * (bpm / 60) * crewRate;
   }
-  v.style.transform = `scale(${1 + kick * .015 * (.5 + E)})`;
-  $('crew').style.setProperty('--crewB', (.85 + E * .9).toFixed(2));
+  const x = cv.getContext('2d');
+  x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
+  const me = sheets[dancerId], drop = Math.exp(-(t - dropAt) * 2.2);
+  if (!battle) {
+    if (me?.src) drawDancer(x, me, crewPh, cv.width / 2, cv.height, cv.height * (1 + .12 * drop), 1);
+  } else {
+    // Battle game: champion (left) vs challenger (right), 8-beat turns, 3 rounds.
+    if (!B) newBattle(dancerId, rivalOf(dancerId), Math.ceil(crewPh / 8) * 8);
+    const shA = sheets[B.a], shB = sheets[B.b];
+    const rel = crewPh - B.start, ti = Math.floor(rel / 8), into = rel / 8 - ti;
+    const fighting = ti >= 0 && ti < 6, done = ti >= 6;
+    let turnA = fighting ? (ti % 2 === 0 ? 1 : 0) : (done ? (B.winner === 0 ? 1 : 0) : .5);
+    const ease = Math.min(1, into * 8 / .6);
+    const a = fighting ? (turnA ? (ti === 0 ? 1 : ease) : 1 - ease) : (done ? (B.winner === 0 ? 1 : 0) : .5);
+    const lvl = on => ({ h: cv.height * (.68 + .32 * on + .1 * drop * on), alpha: .3 + .7 * on });
+    const L = lvl(a), R = lvl(1 - a);
+    if (shA?.src) drawDancer(x, shA, crewPh, cv.width * .27, cv.height, L.h, L.alpha);
+    if (shB?.src) drawDancer(x, shB, crewPh, cv.width * .73, cv.height, R.h, R.alpha);
+    battleStep(t, rel, ti, fighting, done, E);
+    drawBattleHUD(t, ti, fighting, done, a);
+  }
+  cv.style.transform = `scale(${1 + kick * .015 * (.5 + E)})`;
+  $('crew').style.setProperty('--crewB', (.85 + E * .9 + drop * .6).toFixed(2));
   const base = H - 20;
   const fl = g.createRadialGradient(W / 2, base, 10, W / 2, base, W * .65);
   fl.addColorStop(0, rgba(colA, .18 + E * .35)); fl.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = fl; g.fillRect(0, base - 90, W, 110);
   for (const p of sparks) {
     p.a += p.s * .004 * (1 + E * 2);
-    const x = (Math.cos(p.a) * .5 + .5) * W, y = 40 + ((p.a * 40 + p.z * 200) % 150);
+    const sx = (Math.cos(p.a) * .5 + .5) * W, sy = 40 + ((p.a * 40 + p.z * 200) % 150);
     g.fillStyle = rgba(p.z > .5 ? colA : colB, .25 + .5 * E * p.z);
-    g.beginPath(); g.arc(x, y, 1 + p.z * 2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(sx, sy, 1 + p.z * 2, 0, Math.PI * 2); g.fill();
   }
+}
+
+// ---------- Battle game ----------
+let B = null;
+const wins = JSON.parse(localStorage.getItem('woojerWins') || '{}');
+const nameOf = id => DANCERS.find(d => d.id === id)?.name || id;
+const CHEERS = ['Clean!', 'Ooh!', 'Sharp!', 'Smooth!', 'Big move!', 'Crowd’s up!', 'On the one!', 'Respect!'];
+function newBattle(champ, chall, startPh) {
+  B = { a: champ, b: chall, start: startPh, hype: [0, 0], combo: 0, lastBeat: null, pops: [], winner: null, conf: [], announced: -1 };
+  loadSheet(champ); loadSheet(chall);
+}
+function pop(text, side, big) { B.pops.push({ text, side, t: nowS(), big }); B.pops = B.pops.slice(-6); }
+function battleStep(t, rel, ti, fighting, done, E) {
+  const beat = Math.floor(rel);
+  if (B.lastBeat === beat) return;
+  B.lastBeat = beat;
+  if (ti !== B.announced && ti >= 0) {
+    B.announced = ti;
+    if (fighting && ti % 2 === 0) pop(ti === 4 ? 'FINAL ROUND' : `ROUND ${ti / 2 + 1}`, 2, true);
+    if (ti === 6) {
+      B.winner = B.hype[1] > B.hype[0] ? 1 : 0;
+      const w = B.winner ? B.b : B.a;
+      wins[w] = (wins[w] || 0) + 1; localStorage.setItem('woojerWins', JSON.stringify(wins));
+      pop(`${nameOf(w).toUpperCase()} WINS`, 2, true);
+      for (let i = 0; i < 90; i++) B.conf.push({ x: Math.random(), y: -.1 - Math.random() * .4, vx: (Math.random() - .5) * .3, vy: .25 + Math.random() * .5, r: Math.random() * 6, c: i % 3 });
+      dropAt = t; navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 160]);
+    }
+    if (ti === 7) {                                   // winner holds the floor, next challenger steps up
+      const w = B.winner ? B.b : B.a, used = [B.a, B.b];
+      const next = DANCERS.map(d => d.id).filter(id => !used.includes(id));
+      const ch = next[Math.floor(Math.random() * next.length)] || (w === B.a ? B.b : B.a);
+      newBattle(w, ch, Math.ceil(crewPh / 8) * 8);
+      return;
+    }
+  }
+  if (!fighting) return;
+  // The crowd reacts to the music: stronger beats, more hype for whoever is dancing.
+  const side = ti % 2, feltKick = t - lastOnset < 60 / bpm ? 3 : 0;
+  B.hype[side] += 2 + E * 6 + Math.random() * 3 + feltKick;
+  if (Math.random() < .18) pop(CHEERS[Math.floor(Math.random() * CHEERS.length)], side);
+}
+// Tapping the stage on the beat hypes the dancer whose turn it is.
+function battleTap() {
+  if (!B) return;
+  const rel = crewPh - B.start, ti = Math.floor(rel / 8);
+  if (ti < 0 || ti >= 6) return;
+  const P = 60 / bpm, ph = (nowS() - beatT0) / P, off = Math.abs(ph - Math.round(ph)) * P;
+  const side = ti % 2;
+  let pts, label;
+  if (off < .07) { B.combo++; pts = 10; label = 'PERFECT'; }
+  else if (off < .14) { B.combo++; pts = 6; label = 'GREAT'; }
+  else { B.combo = 0; pts = 1; label = 'OFF'; }
+  const mult = Math.min(3, 1 + B.combo * .2);
+  B.hype[side] += pts * mult;
+  pop(B.combo > 2 && pts > 1 ? `${label} ×${B.combo}` : label, side);
+  navigator.vibrate && navigator.vibrate(pts > 1 ? 12 : 4);
+}
+$('stage').addEventListener('pointerdown', () => { if (battle && scene === 'crew') battleTap(); });
+function drawBattleHUD(t, ti, fighting, done, a) {
+  // Tug-of-war hype bar across the top, names and wins at each end.
+  const total = B.hype[0] + B.hype[1], share = total ? B.hype[0] / total : .5;
+  const bx = 22, bw = W - 44, by = 30, bh = 10, split = bx + bw * share;
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 5) : g.rect(bx, by, bw, bh); g.fill();
+  const ga = g.createLinearGradient(bx, 0, split, 0); ga.addColorStop(0, colA); ga.addColorStop(1, mix(colA, '#ffffff', .3));
+  g.fillStyle = ga; g.beginPath(); g.roundRect ? g.roundRect(bx, by, Math.max(4, split - bx), bh, 5) : g.rect(bx, by, split - bx, bh); g.fill();
+  const gb = g.createLinearGradient(split, 0, bx + bw, 0); gb.addColorStop(0, mix(colB, '#ffffff', .3)); gb.addColorStop(1, colB);
+  g.fillStyle = gb; g.beginPath(); g.roundRect ? g.roundRect(split, by, Math.max(4, bx + bw - split), bh, 5) : g.rect(split, by, bx + bw - split, bh); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(split, by + bh / 2, 6 + 3 * Math.exp(-((t * 4) % 1) * 3), 0, Math.PI * 2); g.fill();
+  g.font = '700 13px -apple-system, system-ui, sans-serif'; g.textBaseline = 'alphabetic';
+  const tag = id => `${nameOf(id)}${wins[id] ? ' · ' + wins[id] + 'W' : ''}`;
+  g.textAlign = 'left'; g.fillStyle = `rgba(255,255,255,${.5 + .5 * a})`; g.fillText((B.winner === 0 && done ? '♛ ' : '') + tag(B.a), bx, by - 8);
+  g.textAlign = 'right'; g.fillStyle = `rgba(255,255,255,${.5 + .5 * (1 - a)})`; g.fillText(tag(B.b) + (B.winner === 1 && done ? ' ♛' : ''), bx + bw, by - 8);
+  g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '800 11px -apple-system, system-ui, sans-serif';
+  g.fillText(fighting ? (ti >= 4 ? 'FINAL' : `ROUND ${Math.floor(ti / 2) + 1}`) : done ? 'WINNER' : 'GET READY', W / 2, by + bh + 18);
+  if (fighting) {                                    // beat countdown for the current turn
+    const left = 8 - Math.floor((crewPh - B.start) % 8);
+    for (let i = 0; i < 8; i++) { g.fillStyle = i < 8 - left + 1 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(W / 2 - 28 + i * 8, by + bh + 30, 2.4, 0, Math.PI * 2); g.fill(); }
+  }
+  // Floating calls.
+  for (const p of B.pops) {
+    const age = t - p.t; if (age > 1.4) continue;
+    const k = 1 - age / 1.4, x = p.side === 2 ? W / 2 : p.side === 0 ? W * .27 : W * .73, y = p.big ? H * .34 + 6 * (1 - Math.min(1, age * 4)) : H * .62 - age * 40;
+    g.globalAlpha = Math.min(1, k * 1.6); g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = `900 ${p.big ? 30 : 18}px -apple-system, system-ui, sans-serif`;
+    g.shadowColor = p.side === 1 ? colB : colA; g.shadowBlur = 18; g.fillText(p.text, x, y); g.shadowBlur = 0; g.globalAlpha = 1;
+  }
+  // Confetti for the winner.
+  for (const c of B.conf) {
+    c.x += c.vx / 60; c.y += c.vy / 60; c.r += .1; if (c.y > 1.1) continue;
+    g.fillStyle = [colA, colB, '#ffffff'][c.c]; g.save(); g.translate(c.x * W, c.y * H); g.rotate(c.r); g.fillRect(-3, -1.5, 6, 3); g.restore();
+  }
+  g.globalCompositeOperation = 'lighter';
 }
 
 function setScene(s, quiet) {
@@ -826,6 +1097,7 @@ function setScene(s, quiet) {
   for (const b of $('scenes').children) b.classList.toggle('on', b.dataset.s === s);
   $('stage').classList.toggle('top-text', s === 'dance' || s === 'bars' || s === 'crew');
   $('stage').classList.toggle('crew-on', s === 'crew');
+  $('stage').classList.toggle('battle-on', s === 'crew' && battle);
   if (s === 'crew') loadCrew();
   if (!quiet) tick(6);
 }
@@ -996,6 +1268,286 @@ function resetDefaults() {
   setActive('Default'); setColors(d.c); setBpm(d.bpm); render(); toast('Back to Woojer defaults');
 }
 
+// ---------- Tabs ----------
+function showTab(t) {
+  for (const b of $('tabbar').querySelectorAll('button')) b.classList.toggle('on', b.dataset.t === t);
+  for (const id of ['tune', 'pulse', 'together']) $('tab-' + id).classList.toggle('hidden', id !== t);
+  if (t === 'together') { renderParty(); renderShare(); }
+  tick(5);
+}
+for (const b of $('tabbar').querySelectorAll('button')) b.onclick = () => showTab(b.dataset.t);
+
+// ---------- Drop hits ----------
+// A drop is a strong kick after the beat went quiet or thinned out (a breakdown or build-up).
+let dropAt = -100, dropOn = localStorage.getItem('woojerDrop') !== '0', onsetLog = [];
+function checkDrop(t, s) {
+  onsetLog.push([t, s]); onsetLog = onsetLog.filter(x => t - x[0] < 20);
+  if (!dropOn || t - dropAt < 12 || onsetLog.length < 9) return;
+  const span = (a, b) => onsetLog.filter(x => t - x[0] >= a && t - x[0] < b);
+  const avg = xs => xs.length ? xs.reduce((q, x) => q + x[1], 0) / xs.length : 0;
+  const recent = span(.3, 5), older = span(5, 20), prevGap = t - onsetLog[onsetLog.length - 2][0];
+  const quiet = prevGap > 1.6 || recent.length < 3 || avg(recent) < avg(older) * .65;
+  if (quiet && older.length >= 4 && s > avg(older) * 1.25) triggerDrop(t);
+}
+let punchTimer = null, punchBack = null;
+function triggerDrop(t = nowS()) {
+  dropAt = t;
+  const el = $('burst'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  navigator.vibrate && navigator.vibrate([70, 40, 140]);
+  if (connected() && chars.strength) {
+    // A short punch on the strap: full strength and extra bass, then back to how it was.
+    if (!punchBack) punchBack = { strength: values.strength, boost: values.boost };
+    writeSetting('strength', 100);
+    if (chars.boost) writeSetting('boost', Math.min(10, (punchBack.boost ?? 0) + 4));
+    clearTimeout(punchTimer);
+    punchTimer = setTimeout(() => {
+      if (punchBack.strength != null) writeSetting('strength', punchBack.strength);
+      if (chars.boost && punchBack.boost != null) writeSetting('boost', punchBack.boost);
+      punchBack = null; render();
+    }, 1600);
+  }
+}
+$('dropOn').checked = dropOn;
+$('dropOn').onchange = e => { dropOn = e.target.checked; localStorage.setItem('woojerDrop', dropOn ? '1' : '0'); tick(6); };
+$('tryDrop').onclick = () => triggerDrop();
+
+// ---------- Match the time of day ----------
+const TIME_VIBES = [[0, 'Jazz & Soul'], [6, 'Pop'], [11, 'Hip-hop'], [17, 'R&B'], [21, 'Jazz & Soul']];
+let autoVibe = localStorage.getItem('woojerAuto') === '1', autoLast = null;
+function timeSlot(d = new Date()) {
+  let i = 0; TIME_VIBES.forEach(([h], j) => { if (d.getHours() >= h) i = j; });
+  const next = TIME_VIBES[(i + 1) % TIME_VIBES.length][0];
+  const fmt = h => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
+  return { name: TIME_VIBES[i][1], until: next === 0 ? 'midnight' : fmt(next) };
+}
+function autoTick(force) {
+  if (!autoVibe) { $('autoSub').textContent = 'Pop mornings, hip-hop afternoons, R&B evenings, mellow nights'; return; }
+  const { name, until } = timeSlot();
+  $('autoSub').textContent = `Now ${name}, until ${until}`;
+  if (name !== autoLast || force) {
+    autoLast = name;
+    const p = BUILT_IN.find(x => x.name === name);
+    if (p && connected()) apply(p); else if (p) { setActive(p.name); setColors(profileColors(p)); }
+  }
+}
+$('autoVibe').checked = autoVibe;
+$('autoVibe').onchange = e => { autoVibe = e.target.checked; localStorage.setItem('woojerAuto', autoVibe ? '1' : '0'); autoLast = null; autoTick(true); tick(6); };
+setInterval(autoTick, 30000);
+
+// ---------- Pulse patterns (no music: the app plays low tones the strap turns into feel) ----------
+// Each event: [beat, strength 0-1, length in seconds, 'lo' (deep) or 'hi' (tight)].
+const roll = [...Array(12)].map((_, i) => [i / 4, .18 + i * .055, .06, i % 2 ? 'hi' : 'lo']).concat([[3, 1, .35, 'lo']]);
+const PATTERNS = [
+  { id: 'heart', name: 'Heartbeat', sub: 'Lub-dub, slow and steady', bpm: 62, beats: 1, ev: [[0, 1, .13, 'lo'], [.3, .65, .11, 'lo']] },
+  { id: 'breathe', name: 'Breathe', sub: 'In for four, out for four', bpm: 60, beats: 8, swell: true },
+  { id: 'boombap', name: 'Boom-bap', sub: 'Kick and snare groove', bpm: 90, beats: 4,
+    ev: [[0, 1, .16, 'lo'], [1, .65, .09, 'hi'], [1.75, .45, .1, 'lo'], [2, .95, .16, 'lo'], [2.5, .5, .1, 'lo'], [3, .65, .09, 'hi']] },
+  { id: 'gallop', name: 'Gallop', sub: 'Da-da-DUM, like hooves', bpm: 100, beats: 1, ev: [[0, .5, .07, 'lo'], [.25, .5, .07, 'lo'], [.5, 1, .15, 'lo']] },
+  { id: 'roll', name: 'Drumroll', sub: 'Builds up, then boom', bpm: 96, beats: 4, ev: roll },
+  { id: 'metro', name: 'Metronome', sub: 'Accent on one, for practice', bpm: 100, beats: 4, ev: [[0, 1, .06, 'hi'], [1, .55, .05, 'hi'], [2, .55, .05, 'hi'], [3, .55, .05, 'hi']] },
+];
+let pat = PATTERNS.find(x => x.id === localStorage.getItem('woojerPattern')) || PATTERNS[0];
+let pulsing = false, actx = null, osc = {}, gains = {}, sched = null, lastSched = 0, unlockEl = null;
+function patternSVG(p) {
+  if (p.swell) return `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="M0 28 C25 28 25 3 50 3 S75 28 100 28" stroke="url(#tabGrad)" stroke-width="2.5" fill="none"/></svg>`;
+  const lines = p.ev.map(([b, amp, , kind]) => {
+    const x = 4 + (b / p.beats) * 92, h = 4 + amp * 24;
+    return `<rect x="${x - 1.6}" y="${30 - h}" width="3.2" height="${h}" rx="1.6" fill="url(#tabGrad)" opacity="${kind === 'hi' ? .6 : 1}"/>`;
+  }).join('');
+  return `<svg viewBox="0 0 100 30" preserveAspectRatio="none">${lines}</svg>`;
+}
+function renderPatterns() {
+  $('pgrid').innerHTML = PATTERNS.map(p => `<button class="ptile ${p.id === pat.id ? 'on' : ''}" data-p="${p.id}">${patternSVG(p)}<b>${p.name}</b><small>${p.sub}</small></button>`).join('');
+  for (const b of $('pgrid').children) b.onclick = () => {
+    pat = PATTERNS.find(x => x.id === b.dataset.p); localStorage.setItem('woojerPattern', pat.id);
+    renderPatterns(); setPulseTempo(pat.bpm); tick(8);
+    if (!pulsing) startPulse();
+  };
+  $('pTempoSub').textContent = pat.swell ? `${Math.round(pat.bpm / 8 * 10) / 10} breaths a minute` : 'Beats per minute';
+}
+function setPulseTempo(v) {
+  v = Math.max(40, Math.min(160, Math.round(v)));
+  pat.bpm = v;
+  $('pTempo').value = v; $('pTempoVal').textContent = v;
+  $('pTempo').style.setProperty('--p', ((v - 40) / 120 * 100) + '%'); $('pTempo').style.setProperty('--from', '0%');
+  $('pTempoSub').textContent = pat.swell ? `${Math.round(v / 8 * 10) / 10} breaths a minute` : 'Beats per minute';
+  if (pulsing && source !== 'party') retempo(v);
+}
+// Change tempo without the beat jumping: keep the current beat position, only the speed changes.
+function retempo(v) {
+  const t = nowS(), b = (t - beatT0) / (60 / bpm);
+  bpm = v; beatT0 = t - b * (60 / bpm); showTempo();
+}
+$('pTempo').oninput = e => setPulseTempo(+e.target.value);
+function silentWav() {
+  const n = 2400, buf = new ArrayBuffer(44 + n * 2), d = new DataView(buf), w = (o, s) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, 24000, true); d.setUint32(28, 48000, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function audioReady() {
+  if (!actx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const master = actx.createGain(); master.gain.value = .9; master.connect(actx.destination);
+    for (const [k, f, type] of [['lo', 42, 'sine'], ['hi', 72, 'sine']]) {
+      osc[k] = actx.createOscillator(); osc[k].type = type; osc[k].frequency.value = f;
+      gains[k] = actx.createGain(); gains[k].gain.value = 0;
+      osc[k].connect(gains[k]).connect(master); osc[k].start();
+    }
+  }
+  // On iPhone a silent looping sound makes Web Audio play even with the silent switch on.
+  if (!unlockEl) { unlockEl = new Audio(silentWav()); unlockEl.loop = true; }
+  unlockEl.play().catch(() => {});
+  return actx.resume();
+}
+const audioLag = () => (actx.outputLatency || 0) + (actx.baseLatency || 0);
+function schedule() {
+  const P = 60 / bpm, perfNow = nowS(), off = perfNow - actx.currentTime, lag = audioLag();
+  const horizon = perfNow + .2;
+  const cyc = pat.beats * P, k0 = Math.floor((Math.max(lastSched, perfNow) - beatT0) / cyc) - 1;
+  for (let k = k0; k <= k0 + 3; k++) {
+    const c0 = beatT0 + k * cyc;
+    const evs = pat.swell ? [[0, 'swell']] : pat.ev;
+    for (const e of evs) {
+      const tp = c0 + e[0] * P;                     // when it should be felt, on the beat clock
+      if (tp <= lastSched || tp > horizon || tp < perfNow - .01) continue;
+      const at = Math.max(actx.currentTime + .005, tp - off - lag);
+      if (pat.swell) {
+        const gg = gains.lo.gain; gg.cancelScheduledValues(at); gg.setValueAtTime(.04, at);
+        gg.linearRampToValueAtTime(.85, at + 4 * P); gg.linearRampToValueAtTime(.04, at + 8 * P);
+      } else {
+        const [, amp, len, kind] = e, gg = gains[kind].gain;
+        gg.cancelScheduledValues(at); gg.setValueAtTime(0, at);
+        gg.linearRampToValueAtTime(amp, at + .012); gg.setTargetAtTime(0, at + .012 + len * .35, len * .3);
+      }
+      lastSched = tp;
+    }
+  }
+}
+async function startPulse() {
+  try { await audioReady(); } catch { toast('Sound isn’t available here', 2600); return; }
+  stopFeel(); stopMic();
+  const wasParty = source === 'party';
+  if (!wasParty) { source = 'pulse'; bpm = pat.bpm; beatT0 = nowS() + .15; }
+  lastSched = 0; pulsing = true;
+  clearInterval(sched); sched = setInterval(schedule, 25); schedule();
+  $('pPlayText').textContent = 'Stop'; $('pIcon').innerHTML = '<rect x="3.5" y="3" width="3.2" height="10" rx="1"/><rect x="9.3" y="3" width="3.2" height="10" rx="1"/>';
+  showTempo(); flashHint(`${pat.name} · ${Math.round(bpm)} BPM`);
+}
+function stopPulse() {
+  if (!pulsing) return;
+  pulsing = false; clearInterval(sched);
+  for (const k in gains) { gains[k].gain.cancelScheduledValues(0); gains[k].gain.setValueAtTime(0, actx.currentTime); }
+  unlockEl?.pause();
+  if (source === 'pulse') { source = 'vibe'; const p = profiles().find(x => x.name === active); if (p) setBpm(tempos[p.name] || p.bpm, false); }
+  $('pPlayText').textContent = 'Play on the strap'; $('pIcon').innerHTML = '<path d="M4 2.5v11l9-5.5z"/>';
+  showTempo();
+}
+$('pPlay').onclick = () => { tick(10); pulsing ? stopPulse() : startPulse(); };
+
+// ---------- Party mode (every phone keeps the same beat, using the phone's clock) ----------
+let party = null;                                       // { bpm, epoch } epoch = ms of a beat on the wall clock
+const appURL = () => location.origin + location.pathname;
+function partyLink() {
+  const epoch = Date.now() - (nowS() - beatT0) * 1000;
+  return `${appURL()}#party=${bpm.toFixed(2)},${Math.round(epoch)},${encodeURIComponent(active || '')}`;
+}
+function syncParty() { if (party) { bpm = party.bpm; beatT0 = nowS() - (Date.now() - party.epoch) / 1000; showTempo(); } }
+setInterval(syncParty, 20000);
+function startParty() {
+  party = { bpm, epoch: Date.now() - (nowS() - beatT0) * 1000 };
+  stopFeel(); stopMic(); source = 'party'; showTempo(); renderParty(); tick(15);
+  shareLink(partyLink(), `Join my Woojer Tune party: ${Math.round(bpm)} BPM${active ? ', ' + active : ''}.`);
+}
+function joinParty(b, epoch, vibeName) {
+  stopFeel(); stopMic();
+  party = { bpm: b, epoch }; source = 'party'; syncParty();
+  const p = profiles().find(x => x.name === vibeName);
+  if (p) { setActive(p.name); setColors(profileColors(p)); if (connected()) for (const [k, v] of Object.entries(p.v)) if (chars[k]) writeSetting(k, v); render(); }
+  renderParty(); showTab('together'); toast('You’re in the party'); tick(20);
+}
+function leaveParty(quiet) {
+  if (!party) return;
+  party = null; if (source === 'party') source = pulsing ? 'pulse' : 'vibe';
+  showTempo(); renderParty(); if (!quiet) toast('Left the party');
+}
+function renderParty() {
+  const c = $('partyCard');
+  c.innerHTML = party
+    ? `<div class="live"><i></i>Party on</div><div class="big">${Math.round(party.bpm)} BPM${active ? ' · ' + esc(active) : ''}</div>
+       <p>Everyone with the link sees the dancers and feels Pulse patterns on the same beat. Change the tempo and share again to bring everyone along.</p>
+       <div class="btnrow"><button class="btn-main" id="pShare">Invite more</button><button class="btn-soft" id="pLeave">Leave</button></div>`
+    : `<div class="big">Feel it together</div>
+       <p>Start a party and send the link. Every phone that opens it locks to your beat: same dancers, same pulses, same moment.</p>
+       <button class="playbig" id="pStart">Start a party</button>`;
+  if (party) { $('pShare').onclick = () => shareLink(partyLink(), 'Join my Woojer Tune party.'); $('pLeave').onclick = () => leaveParty(); }
+  else $('pStart').onclick = startParty;
+}
+
+// ---------- Share ----------
+const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+async function shareLink(url, text) {
+  try { if (navigator.share) { await navigator.share({ title: 'Woojer Tune', text, url }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { prompt('Copy this link', url); }
+}
+function vibeLink(p) {
+  const d = { n: p.name, f: p.feel || '', b: Math.round((tempos[p.name] || p.bpm || bpm) * 10) / 10, c: profileColors(p), v: p.v };
+  return `${appURL()}#vibe=${b64e(JSON.stringify(d))}`;
+}
+function renderShare() {
+  const list = profiles().filter(p => p.custom || p.name === active);
+  const rows = (list.length ? list : BUILT_IN.slice(0, 3)).map(p => {
+    const [a, b] = profileColors(p);
+    return `<div class="srow"><div class="sw8" style="background:linear-gradient(135deg,${a},${b})"></div>
+      <div class="txt"><b>${esc(p.name)}</b><small>${esc(p.feel || 'Your mix')} · ${Math.round(tempos[p.name] || p.bpm || bpm)} BPM</small></div>
+      <button data-n="${esc(p.name)}">Share</button></div>`;
+  }).join('');
+  $('shareList').innerHTML = rows + (mine().length ? '' : `<div class="srow"><div class="txt"><small>Save your own vibe on the Tune tab and it shows up here.</small></div></div>`);
+  for (const b of $('shareList').querySelectorAll('button[data-n]')) b.onclick = () => {
+    const p = profiles().find(x => x.name === b.dataset.n);
+    shareLink(vibeLink(p), `Try my Woojer vibe “${p.name}” in Woojer Tune.`);
+  };
+}
+$('shareApp').onclick = () => shareLink(appURL(), 'Woojer Tune: tune your Woojer by genre, pulse patterns, dancers on the beat. Works in Bluefy (iPhone) or Chrome (Android).');
+// A vibe arriving in a link is untrusted: check every field before using it.
+function receiveVibe(raw) {
+  let d; try { d = JSON.parse(b64d(raw)); } catch { return; }
+  const num = (x, lo, hi, def) => Number.isFinite(+x) ? Math.max(lo, Math.min(hi, Math.round(+x))) : def;
+  const col = x => /^#[0-9a-f]{6}$/i.test(x) ? x : null;
+  const name = String(d.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 18);
+  if (!name) return;
+  const v = { strength: Math.round(num(d.v?.strength, 0, 100, 100) / 10) * 10, level: num(d.v?.level, 50, 100, 100), boost: num(d.v?.boost, -10, 10, 0) };
+  const c = [col(d.c?.[0]), col(d.c?.[1])]; const p = { name, feel: String(d.f || 'From a friend').slice(0, 24), bpm: num(d.b, 50, 180, 90), v, c: c[0] && c[1] ? c : null };
+  const clash = BUILT_IN.some(x => x.name.toLowerCase() === name.toLowerCase());
+  const finalName = clash ? (name + ' ★').slice(0, 18) : name;
+  openSheet(`<h3>Add “${esc(finalName)}”?</h3><p>A friend shared a vibe: ${esc(p.feel)} · ${p.bpm} BPM · strength ${v.strength}%, bass ${v.boost > 0 ? '+' : ''}${v.boost}.</p>
+    <div class="row"><button class="btn-soft" id="vNo">No thanks</button><button class="btn-main" id="vYes">Add vibe</button></div>`);
+  $('vNo').onclick = closeSheet;
+  $('vYes').onclick = () => {
+    const list = mine().filter(x => x.name !== finalName);
+    list.push({ ...p, name: finalName, c: p.c || undefined }); saveMine(list);
+    tempos[finalName] = p.bpm; localStorage.setItem('woojerTempos', JSON.stringify(tempos));
+    closeSheet(); renderCards(); toast(`Added “${finalName}”`); tick(20);
+    if (connected()) apply(profiles().find(x => x.name === finalName));
+  };
+}
+
+// ---------- Welcome ----------
+function showWelcome() {
+  openSheet(`<div class="welcome"><h3>Welcome to <span class="grad-text">Woojer Tune</span></h3>
+    <p>Fine control for your Woojer strap, by genre, on the beat.</p>
+    <div class="wstep"><span class="n">1</span><div><b>Open it in the right browser</b><span>iPhone: Bluefy (free on the App Store). Android: Chrome.</span></div></div>
+    <div class="wstep"><span class="n">2</span><div><b>Connect</b><span>Turn your strap on, keep it close, tap the glowing orb.</span></div></div>
+    <div class="wstep"><span class="n">3</span><div><b>Pick a vibe and lock the beat</b><span>Tap 4× on the kick, or Feel the strap with your phone resting on it. Try Crew for dancers.</span></div></div>
+    <div class="wstep"><span class="n">4</span><div><b>Pulse and Together</b><span>Rhythms with no music, parties on one beat, and vibes you can send to friends.</span></div></div>
+    <p class="fine">Tested on Woojer Strap 3 and Strap 4. Made by fans, not by Woojer. “Restore Woojer defaults” puts your strap back the way it shipped.</p>
+    <button class="playbig" id="wGo">Let’s go</button></div>`);
+  $('wGo').onclick = () => { localStorage.setItem('woojerWelcomed', '1'); closeSheet(); };
+}
+$('helpBtn').onclick = showWelcome;
+
 // ---------- Start ----------
 buildControls();
 const startP = profiles().find(x => x.name === active) || BUILT_IN[0];
@@ -1011,6 +1563,16 @@ $('cards').addEventListener('scroll', () => { $('swipeHint').style.opacity = 0; 
 if (!navigator.bluetooth) { $('unsupported').classList.remove('hidden'); $('connectHint')?.remove(); $('heroBtn').onclick = () => $('unsupported').scrollIntoView({ behavior: 'smooth' }); }
 if (!navigator.mediaDevices?.getUserMedia) $('micBtn').classList.add('hidden');
 if (!('DeviceMotionEvent' in window)) $('feelBtn').classList.add('hidden');
+renderPatterns(); setPulseTempo(pat.bpm); renderParty(); autoTick();
+{
+  const h = location.hash;
+  if (h.startsWith('#party=')) {
+    const [b, e, n] = h.slice(7).split(',');
+    if (Number.isFinite(+b) && Number.isFinite(+e)) setTimeout(() => joinParty(Math.max(50, Math.min(180, +b)), +e, decodeURIComponent(n || '')), 300);
+  } else if (h.startsWith('#vibe=')) setTimeout(() => receiveVibe(h.slice(6)), 300);
+  else if (!localStorage.getItem('woojerWelcomed')) setTimeout(showWelcome, 500);
+  if (h) history.replaceState(null, '', appURL());
+}
 </script>
 </body>
 </html>
