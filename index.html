@@ -552,8 +552,9 @@ let queue = Promise.resolve();
 const within = (p, ms = 1500) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
 const enqueue = fn => (queue = queue.then(() => within(fn(), 4000)).catch(() => {}));
 const timers = {};
+const userSetAt = {};
 function writeSetting(key, v) {
-  values[key] = v;
+  values[key] = v; userSetAt[key] = nowS();
   clearTimeout(timers[key]);
   timers[key] = setTimeout(() => enqueue(async () => {
     const c = chars[key];
@@ -603,7 +604,11 @@ async function connect() {
       if (c?.properties.notify) {
         try {
           await c.startNotifications();
-          c.addEventListener('characteristicvaluechanged', e => { values[k] = decode(S[k].fmt, e.target.value); render(); });
+          c.addEventListener('characteristicvaluechanged', e => {
+            // Ignore the Woojer's own reports while you're changing this setting, or they'd undo your change.
+            if (nowS() - (userSetAt[k] || 0) < 2) return;
+            values[k] = decode(S[k].fmt, e.target.value); render();
+          });
         } catch {}
       }
     }
