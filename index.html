@@ -460,7 +460,7 @@
 // ---------- Strap map (found by testing, Dec 2026) ----------
 const SVC = '01f800a5-a785-4bef-ae23-fc7c304a547f';
 const S = {
-  strength: { uuid: '20812f1b-8e4a-4bfd-a4dd-5b69474d5001', fmt: 'u8', min: 0, max: 100, step: 10,
+  strength: { uuid: '20812f1b-8e4a-4bfd-a4dd-5b69474d5001', fmt: 'u8', min: 10, max: 100, step: 10,
     name: 'Strength', sub: 'Overall power, like the buttons on your Woojer', unit: '%', ends: ['Off', 'Max'] },
   level: { uuid: '6535b0d4-c135-46cd-a179-65da5339ffe2', fmt: 'u8', min: 50, max: 100, step: 1,
     name: 'Intensity', sub: 'Smooth fine-tune on top of strength', unit: '%', ends: ['Light', 'Full'] },
@@ -625,6 +625,11 @@ function onConnected() {
   if (p) { setColors(profileColors(p)); setBpm(tempos[p.name] || p.bpm || bpm, false); }
   render(); renderCards();
   if (autoVibe) { autoLast = null; autoTick(); }
+  // A Woojer left at strength 0–20 feels dead, and every other control seems broken. Bring it back up.
+  if (chars.strength && values.strength != null && values.strength < 30) {
+    writeSetting('strength', 100); render();
+    toast('Your Woojer’s strength was almost off. Set it back to full.', 4000);
+  }
 }
 function idle(text = 'Tap to connect', hint = 'Turn your Woojer on and keep it close.') {
   setPill('Not connected'); setBattery(null);
