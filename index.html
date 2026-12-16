@@ -234,6 +234,7 @@
     background: rgba(29,25,56,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--hair); padding: 10px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
   .toast.show { transform: translate(-50%, 0); }
+  .toast { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
 
   /* ---------- Tabs ---------- */
   .app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -558,7 +559,7 @@ function writeSetting(key, v) {
       try {
         const got = decode(S[key].fmt, await c.readValue()), want = values[key];
         if (Math.abs(got - want) > (S[key].step || 1)) {
-          if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer didn’t take that change. Is another app connected to it?', 4000); }
+          toast(`${S[key].name}: sent ${want}, your Woojer says ${got}.`, 4000);
         } else writeSetting.warned = false;
       } catch {}
     } catch (e) { toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
