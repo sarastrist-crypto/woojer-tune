@@ -504,7 +504,7 @@ const $ = id => document.getElementById(id);
 const mine = () => JSON.parse(localStorage.getItem('woojerProfiles') || '[]');
 const saveMine = l => localStorage.setItem('woojerProfiles', JSON.stringify(l));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tick = (ms = 8) => navigator.vibrate && navigator.vibrate(ms);
+const tick = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 const connected = () => !!device?.gatt.connected;
 
 function toast(msg, ms = 1800) {
@@ -551,7 +551,11 @@ function encode(fmt, v) {
 let queue = Promise.resolve();
 // Every Bluetooth step gets a time limit, so one call that never answers can't freeze all later changes.
 const within = (p, ms = 1500) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
-const enqueue = fn => (queue = queue.then(() => within(fn(), 4000)).catch(() => {}));
+// Each job limits its own steps (see sendSetting), so jobs never overlap and none can block the line for good.
+const enqueue = fn => (queue = queue.then(fn).catch(() => {}));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const BUILD = 'Dec 16 · 5';
+let writeMode = 'resp';
 const timers = {};
 const userSetAt = {}, subTimers = {};
 // Shows, under the setting's name, what the Woojer actually did with your change.
@@ -563,32 +567,41 @@ function writeStatus(key, text, bad) {
 }
 const fmtPlain = (k, v) => k === 'boost' || k === 'expA' ? (v > 0 ? '+' : '') + v : k === 'strength' || k === 'level' ? v + '%' : String(v);
 function writeSetting(key, v) {
-  values[key] = v; userSetAt[key] = nowS();
+  values[key] = v; userSetAt[key] = performance.now() / 1000;
+  // Say so straight away, before any Bluetooth happens, so a change never looks ignored.
+  if (chars[key]) writeStatus(key, `Sending ${fmtPlain(key, v)}…`);
   clearTimeout(timers[key]);
-  timers[key] = setTimeout(() => enqueue(async () => {
-    const c = chars[key];
-    if (!c || !connected()) { writeStatus(key, c ? '✕ Not connected' : '✕ This Woojer doesn’t have this setting', true); return; }
-    try {
-      const data = encode(S[key].fmt, values[key]);
-      const send = async () => {
-        if (writeMode === 'noresp' && c.writeValueWithoutResponse) return within(c.writeValueWithoutResponse(data));
-        try { await within(c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data)); }
-        catch (e) { if (!c.writeValueWithoutResponse) throw e; await within(c.writeValueWithoutResponse(data)); writeMode = 'noresp'; }
-      };
+  timers[key] = setTimeout(() => enqueue(() => sendSetting(key)), 110);
+}
+// Same plain steps as the connection check: write, short wait, read back. Up to 3 tries.
+async function sendSetting(key) {
+  const c = chars[key];
+  if (!c || !connected()) { writeStatus(key, c ? '✕ Not connected' : '✕ This Woojer doesn’t have this setting', true); return; }
+  const want = values[key];
+  try {
+    const data = encode(S[key].fmt, want);
+    const noResp = () => within(c.writeValueWithoutResponse(data));
+    const send = async () => {
+      if (writeMode === 'noresp' && c.writeValueWithoutResponse) return noResp();
+      try { await within(c.writeValueWithResponse ? c.writeValueWithResponse(data) : c.writeValue(data)); }
+      catch (e) { if (!c.writeValueWithoutResponse) throw e; await noResp(); }   // one-off fallback; only the connection check switches style for good
+    };
+    for (const wait of [150, 400, 900]) {
       await send();
-      // Read it back. The Woojer can take a moment, so check, wait, and resend before warning.
-      for (const wait of [150, 400, 900]) {
-        await new Promise(r => setTimeout(r, wait));
-        let got; try { got = decode(S[key].fmt, await within(c.readValue(), 1000)); } catch { break; }
-        if (values[key] !== decode(S[key].fmt, new DataView(data.buffer))) return;        // a newer change is coming
-        if (Math.abs(got - values[key]) <= (S[key].step || 1)) { writeSetting.warned = false; writeStatus(key, `✓ Woojer set to ${fmtPlain(key, got)}`); return; }
-        writeStatus(key, `Sent ${fmtPlain(key, values[key])}, Woojer still at ${fmtPlain(key, got)}. Retrying…`, true);
-        await send();
-      }
-      writeStatus(key, `✕ Woojer kept ${S[key].name.toLowerCase()} at its old value`, true);
-      if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer isn’t taking changes. Scroll down and tap “Run a connection check”.', 5000); }
-    } catch (e) { writeStatus(key, `✕ ${e.message || 'No answer from your Woojer'}`, true); toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000); }
-  }), 110);
+      await sleep(wait);
+      if (values[key] !== want) return;                                          // a newer change is coming
+      let got = null; try { got = decode(S[key].fmt, await within(c.readValue(), 1500)); } catch {}
+      if (values[key] !== want) return;
+      if (got == null) { writeStatus(key, `Sent ${fmtPlain(key, want)} (couldn’t read it back)`); return; }
+      if (Math.abs(got - want) <= (S[key].step || 1)) { writeSetting.warned = false; writeStatus(key, `✓ Woojer set to ${fmtPlain(key, got)}`); return; }
+      writeStatus(key, `Sent ${fmtPlain(key, want)}, Woojer still at ${fmtPlain(key, got)}. Retrying…`, true);
+    }
+    writeStatus(key, `✕ Woojer kept ${S[key].name.toLowerCase()} at its old value`, true);
+    if (!writeSetting.warned) { writeSetting.warned = true; toast('Your Woojer isn’t taking changes. Scroll down and tap “Run a connection check”.', 5000); }
+  } catch (e) {
+    if (values[key] !== want) return;
+    writeStatus(key, `✕ ${e?.message || 'No answer from your Woojer'}`, true); toast('Couldn’t reach your Woojer. Move closer, or reconnect.', 3000);
+  }
 }
 
 // ---------- Bluetooth ----------
@@ -1276,13 +1289,17 @@ function buildControls() {
   for (const k of [...MAIN, ...LAB]) {
     const r = $('r_' + k);
     let last = null;
-    r.addEventListener('input', () => {
+    const changed = () => {
       const v = Math.round(+r.value);
+      if (!Number.isFinite(v)) return;
+      if (v === last && values[k] === v) return;        // 'change' after 'input' with nothing new
+      writeSetting(k, v);                               // first, so nothing below can stop the change going out
       if (v !== last) { tick(); last = v; }
-      writeSetting(k, v);
       if (MAIN.includes(k)) setActive(null);
       render();
-    });
+    };
+    r.addEventListener('input', changed);
+    r.addEventListener('change', changed);              // some touch browsers only report the final position
   }
 }
 function fmtVal(k, v) {
@@ -1688,6 +1705,7 @@ async function connectionCheck() {
     <div class="row"><button class="btn-soft" id="ccCopy">Copy results</button><button class="btn-main" id="ccDone">Done</button></div>`);
   $('ccDone').onclick = closeSheet;
   $('ccCopy').onclick = () => { const t = lines.map(([ok, x]) => (ok === false ? 'FAIL ' : ok === null ? '     ' : 'OK   ') + x).join('\n'); navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => prompt('Copy this', t)); };
+  add(null, `App version: ${BUILD}`);
   add(null, `Browser: ${/Bluefy/i.test(navigator.userAgent) ? 'Bluefy' : navigator.userAgent.slice(0, 60)}`);
   if (!device) { add(false, 'No Woojer chosen yet. Tap the orb to connect first.'); return; }
   add(!!device.gatt?.connected, `Device ${device.name || '(no name)'}: ${device.gatt?.connected ? 'connected' : 'NOT connected'}`);
@@ -1714,7 +1732,6 @@ async function connectionCheck() {
   writeSetting('strength', start); render(); add(true, `Putting strength back to ${start}`);
   add(ok ? true : false, ok ? 'Your Woojer takes changes from this phone.' : 'Your Woojer is not taking changes from this phone.');
 }
-let writeMode = 'resp';
 $('checkBtn').onclick = connectionCheck;
 
 // ---------- Start ----------
